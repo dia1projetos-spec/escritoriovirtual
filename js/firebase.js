@@ -22,8 +22,14 @@ export { signInWithEmailAndPassword, signOut, doc, getDoc, setDoc, updateDoc, ad
 export function guard(adminOnly = false) {
   return new Promise(res => onAuthStateChanged(auth, async u => {
     if (!u) return location.href = "index.html";
-    const s = await getDoc(doc(db, "users", u.uid));
-    if (!s.exists() || s.data().ativo === false) { await signOut(auth); return location.href = "index.html?erro=1"; }
+    let s;
+    try { s = await getDoc(doc(db, "users", u.uid)); }
+    catch (e) { return location.href = "index.html?erro=" + encodeURIComponent("Erro ao ler o Firestore: " + e.code + " | UID: " + u.uid); }
+    if (!s.exists() || s.data().ativo === false) {
+      const why = !s.exists() ? "O documento users/" + u.uid + " não existe" : "O campo ativo está false";
+      await signOut(auth);
+      return location.href = "index.html?erro=" + encodeURIComponent(why);
+    }
     const me = { uid: u.uid, ...s.data() };
     if (adminOnly && me.role !== "admin") return location.href = "app.html";
     res(me);
