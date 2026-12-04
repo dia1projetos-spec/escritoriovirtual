@@ -3,41 +3,63 @@
 <header><b>Escritório Virtual</b><span id="nome"></span><a id="adm" href="admin.html" hidden>Painel admin</a><button class="sec" id="sair">Sair</button></header>
 <main class="grid">
 <section class="card"><h2>Meu avatar</h2><div class="stack" id="prev"></div>
-<select id="cat"></select><div class="items" id="items"></div><p><button id="salvar">Salvar avatar</button> <span id="ok"></span></p></section>
-<section class="card"><h2>Sala</h2><select id="sala"></select><p style="color:var(--mut)">Clique no cenário ou use as setas para andar.</p><canvas id="cv" width="800" height="450"></canvas></section>
+<label>Sexo <select id="sexo"><option value="">Escolha…</option><option value="homem">Homem</option><option value="mulher">Mulher</option></select></label>
+<label>Tipo de corpo <select id="tipo"><option value="">Escolha…</option><option value="magro">Magro</option><option value="medio">Médio</option><option value="gordo">Gordo</option></select></label>
+<h3>Aparência</h3><div class="items" id="corpos"></div>
+<h3>Roupas</h3><select id="cat"></select><div class="items" id="items"></div>
+<p><button id="salvar">Salvar avatar</button> <span id="ok"></span></p></section>
+<section class="card"><h2>Sala</h2><select id="sala"></select><p class="msg">Clique no cenário ou use as setas para andar.</p><canvas id="cv" width="800" height="450"></canvas></section>
 </main>
 <script type="module">
 import { auth, db, guard, list, signOut, doc, updateDoc } from "./js/firebase.js";
-const ORDEM = ["corpo", "calca", "camisa", "sapato", "cabelo"];
+const ORDEM = ["calca", "camisa", "sapato", "cabelo"];
+const NOMES = { calca: "Calça", camisa: "Camisa", sapato: "Sapato", cabelo: "Cabelo" };
 const me = await guard();
 nome.textContent = me.nome || me.email; adm.hidden = me.role !== "admin";
 sair.onclick = async () => { await signOut(auth); location.href = "index.html"; };
 
+const corpos_ = (await list("corpos")).filter(c => c.ativo !== false);
 const roupas = (await list("roupas")).filter(r => r.ativo !== false);
 const salas = (await list("cenarios")).filter(c => c.ativo !== false);
 let av = { ...(me.avatar || {}) }, catAtual = ORDEM[0];
-const img = u => Object.assign(new Image(), { src: u });
-const camadas = () => ORDEM.map(c => roupas.find(r => r.id === av[c])).filter(Boolean);
+const cache = {}, img = u => cache[u] || (cache[u] = Object.assign(new Image(), { src: u }));
+const ok1 = (v, esc) => !v || v === "todos" || v === esc;
+const serve = r => ok1(r.sexo, av.sexo) && ok1(r.tipo, av.tipo);
+const camadas = () => [corpos_.find(c => c.id === av.corpo), ...ORDEM.map(k => roupas.find(r => r.id === av[k]))].filter(Boolean);
 
-cat.innerHTML = ORDEM.map(c => `<option>${c}</option>`).join("");
+cat.innerHTML = ORDEM.map(c => `<option value="${c}">${NOMES[c]}</option>`).join("");
 cat.onchange = () => { catAtual = cat.value; draw(); };
-function draw() {
-  prev.innerHTML = camadas().map(r => `<img src="${r.url}" alt="${r.nome}">`).join("");
-  items.innerHTML = "";
-  roupas.filter(r => r.categoria === catAtual).sort((a, b) => a.nome.localeCompare(b.nome)).forEach(r => {
-    const b = document.createElement("button"); b.title = r.nome; b.className = av[catAtual] === r.id ? "on" : "";
+sexo.onchange = tipo.onchange = () => {
+  av.sexo = sexo.value || null; av.tipo = tipo.value || null;
+  const c = corpos_.find(x => x.id === av.corpo);
+  if (!c || c.sexo !== av.sexo || c.tipo !== av.tipo) av.corpo = null;
+  ORDEM.forEach(k => { const r = roupas.find(x => x.id === av[k]); if (r && !serve(r)) av[k] = null; });
+  draw();
+};
+function botoes(el, lista, chave) {
+  el.innerHTML = "";
+  lista.forEach(r => {
+    const b = document.createElement("button"); b.title = r.nome; b.className = av[chave] === r.id ? "on" : "";
     b.innerHTML = `<img src="${r.url}" alt="${r.nome}">`;
-    b.onclick = () => { av[catAtual] = av[catAtual] === r.id ? null : r.id; draw(); };
-    items.append(b);
+    b.onclick = () => { av[chave] = av[chave] === r.id ? null : r.id; draw(); };
+    el.append(b);
   });
-  if (!items.children.length) items.innerHTML = "<small>Nenhuma peça nesta categoria ainda.</small>";
+  if (!lista.length) el.innerHTML = '<small class="msg">Nada disponível aqui ainda.</small>';
+}
+function draw() {
+  sexo.value = av.sexo || ""; tipo.value = av.tipo || "";
+  prev.innerHTML = camadas().map(r => `<img src="${r.url}" alt="${r.nome}">`).join("");
+  if (!av.sexo || !av.tipo) { corpos.innerHTML = '<small class="msg">Escolha o sexo e o tipo de corpo.</small>'; items.innerHTML = ""; return; }
+  botoes(corpos, corpos_.filter(c => c.sexo === av.sexo && c.tipo === av.tipo), "corpo");
+  if (!av.corpo) { items.innerHTML = '<small class="msg">Escolha a aparência primeiro.</small>'; return; }
+  botoes(items, roupas.filter(r => r.categoria === catAtual && serve(r)), catAtual);
 }
 salvar.onclick = async () => { await updateDoc(doc(db, "users", me.uid), { avatar: av }); ok.textContent = "Avatar salvo."; };
 draw();
 
 // Sala: cenário de fundo + avatar andando
 sala.innerHTML = salas.map(s => `<option value="${s.id}">${s.nome}</option>`).join("") || "<option>Nenhum cenário cadastrado</option>";
-const ctx = cv.getContext("2d"); let bg = null, p = { x: 400, y: 330, tx: 400, ty: 330 }; const keys = {};
+const ctx = cv.getContext("2d"); let bg = null, p = { x: 400, y: 340, tx: 400, ty: 340 }; const keys = {};
 sala.onchange = () => { const s = salas.find(x => x.id === sala.value); bg = s && img(s.url); };
 sala.onchange();
 cv.onclick = e => { const r = cv.getBoundingClientRect(); p.tx = (e.clientX - r.left) * 800 / r.width; p.ty = (e.clientY - r.top) * 450 / r.height; };
@@ -49,7 +71,7 @@ addEventListener("keyup", e => delete keys[e.key]);
   const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy);
   if (d > 3) { p.x += dx / d * Math.min(4, d); p.y += dy / d * Math.min(4, d); }
   ctx.clearRect(0, 0, 800, 450); if (bg?.complete) ctx.drawImage(bg, 0, 0, 800, 450);
-  camadas().forEach(r => { const i = img(r.url); if (i.complete) ctx.drawImage(i, p.x - 64, p.y - 120, 128, 128); });
+  camadas().forEach(r => { const i = img(r.url); if (i.complete) ctx.drawImage(i, p.x - 90, p.y - 170, 180, 180); });
   requestAnimationFrame(loop);
 })();
 </script></body></html>

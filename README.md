@@ -16,7 +16,10 @@ Painel admin: cadastra usuários, roupas e cenários. Sem cadastro público.
 
 ## Uso
 - Entre em `index.html` → Painel admin → cadastre **peças** (comece pelo corpo base) e **cenários**.
+- **Corpos:** cadastre por sexo (homem/mulher) e tipo (magro/médio/gordo). Pode haver vários por combinação.
+- **Roupas:** cadastre dizendo para qual sexo/tipo servem (ou "todos"). O editor só mostra as compatíveis.
 - Ordem das camadas: corpo → calça → camisa → sapato → cabelo (em `app.html`, constante `ORDEM`).
+- **Atualizou o projeto?** Republique também `firestore.rules` (agora inclui a coleção `corpos`).
 
 ## Segurança
 - A **API Secret do Cloudinary nunca vai no front-end** (por isso o preset unsigned). Como ela foi colada em chat, **gere uma nova** em Cloudinary → Settings → API Keys.

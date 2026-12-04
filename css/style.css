@@ -18,3 +18,5 @@ form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .stack{position:relative;width:256px;height:256px;margin:0 auto 10px;background:#f3f6f8;border-radius:8px}.stack img{position:absolute;inset:0;width:100%;height:100%}
 .items{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.items button{padding:2px;background:#f3f6f8;border:2px solid transparent}.items button.on{border-color:var(--ac)}.items img{width:100%;aspect-ratio:1;object-fit:contain}
 canvas{width:100%;background:#dfe7ea;border-radius:8px;display:block}
+label{display:block;margin:8px 0;font-weight:600}label select{width:100%;margin-top:4px}
+h3{margin:14px 0 4px;font-size:15px}.msg{color:var(--mut);font-size:14px}

@@ -9,6 +9,7 @@ service cloud.firestore {
       allow create, delete: if admin();
       allow update: if admin() || (request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['avatar']));
     }
+    match /corpos/{id}   { allow read: if logado(); allow write: if admin(); }
     match /roupas/{id}   { allow read: if logado(); allow write: if admin(); }
     match /cenarios/{id} { allow read: if logado(); allow write: if admin(); }
   }

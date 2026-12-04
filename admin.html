@@ -7,34 +7,46 @@
 <input name="senha" type="password" minlength="6" placeholder="Senha (mín. 6)" required>
 <select name="role"><option value="user">Usuário</option><option value="admin">Administrador</option></select><button>Cadastrar usuário</button></form>
 <div id="lu"></div></section>
+<section class="card"><h2>Corpos</h2>
+<form id="fb"><input name="nome" placeholder="Nome (ex.: Homem magro 1)" required>
+<select name="sexo"><option value="homem">Homem</option><option value="mulher">Mulher</option></select>
+<select name="tipo"><option value="magro">Magro</option><option value="medio">Médio</option><option value="gordo">Gordo</option></select>
+<input name="arq" type="file" accept="image/png,image/webp" required><button>Enviar corpo</button></form>
+<small>Cada combinação sexo + tipo pode ter vários corpos (ex.: tons de pele, rostos).</small><div id="lb"></div></section>
 <section class="card"><h2>Roupas</h2>
 <form id="fr"><input name="nome" placeholder="Nome da peça" required>
-<select name="categoria"><option>corpo</option><option>calca</option><option>camisa</option><option>sapato</option><option>cabelo</option></select>
+<select name="categoria"><option value="calca">Calça</option><option value="camisa">Camisa</option><option value="sapato">Sapato</option><option value="cabelo">Cabelo</option></select>
+<select name="sexo"><option value="todos">Serve: todos os sexos</option><option value="homem">Só homem</option><option value="mulher">Só mulher</option></select>
+<select name="tipo"><option value="todos">Serve: todos os tipos</option><option value="magro">Só magro</option><option value="medio">Só médio</option><option value="gordo">Só gordo</option></select>
 <input name="arq" type="file" accept="image/png,image/svg+xml,image/webp" required><button>Enviar roupa</button></form>
-<small>PNG com fundo transparente, todos do mesmo tamanho (ex.: 512×512).</small><div id="lr"></div></section>
+<small>PNG com fundo transparente, do mesmo tamanho dos corpos (ex.: 512×512), desenhado sobre o corpo ao qual serve.</small><div id="lr"></div></section>
 <section class="card"><h2>Cenários / salas</h2>
 <form id="fc"><input name="nome" placeholder="Nome da sala" required><input name="arq" type="file" accept="image/*" required><button>Enviar cenário</button></form>
 <div id="lc"></div></section>
 <p class="erro" id="m"></p></main>
 <script type="module">
-import { db, guard, list, upload, createUser, doc, setDoc, addDoc, deleteDoc, collection, updateDoc } from "./js/firebase.js";
+import { db, guard, list, upload, createUser, doc, addDoc, deleteDoc, collection, updateDoc } from "./js/firebase.js";
 await guard(true);
 const msg = t => m.textContent = t || "";
 async function run(fn) { msg(); try { await fn(); await render(); } catch (e) { msg(e.message); } }
 const row = (col, x, thumb, txt) => `<div class="row">${thumb ? `<img src="${thumb}" alt="">` : ""}<span>${txt}</span>
-<button class="sec" data-t="${col}/${x.id}">${x.ativo === false ? "Ativar" : "Desativar"}</button><button class="del" data-d="${col}/${x.id}">Excluir</button></div>`;
+<button class="sec" data-t="${col}/${x.id}" style="color:var(--ink)">${x.ativo === false ? "Ativar" : "Desativar"}</button><button class="del" data-d="${col}/${x.id}">Excluir</button></div>`;
 async function render() {
   lu.innerHTML = (await list("users")).map(u => row("users", u, "", `${u.nome} · ${u.email} · ${u.role}`)).join("");
-  lr.innerHTML = (await list("roupas")).map(r => row("roupas", r, r.url, `${r.nome} (${r.categoria})`)).join("");
+  lb.innerHTML = (await list("corpos")).map(c => row("corpos", c, c.url, `${c.nome} · ${c.sexo} · ${c.tipo}`)).join("");
+  lr.innerHTML = (await list("roupas")).map(r => row("roupas", r, r.url, `${r.nome} · ${r.categoria} · ${r.sexo || "todos"}/${r.tipo || "todos"}`)).join("");
   lc.innerHTML = (await list("cenarios")).map(c => row("cenarios", c, c.url, c.nome)).join("");
 }
 fu.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(fu)); run(async () => { await createUser(d.email, d.senha, d.nome, d.role); fu.reset(); }); };
-fr.onsubmit = e => { e.preventDefault(); const d = new FormData(fr); run(async () => { const url = await upload(d.get("arq")); await addDoc(collection(db, "roupas"), { nome: d.get("nome"), categoria: d.get("categoria"), url, ativo: true }); fr.reset(); }); };
-fc.onsubmit = e => { e.preventDefault(); const d = new FormData(fc); run(async () => { const url = await upload(d.get("arq")); await addDoc(collection(db, "cenarios"), { nome: d.get("nome"), url, ativo: true }); fc.reset(); }); };
+const envia = (form, col, campos) => form.onsubmit = e => { e.preventDefault(); const d = new FormData(form);
+  run(async () => { const url = await upload(d.get("arq")); const o = { url, ativo: true }; campos.forEach(k => o[k] = d.get(k)); await addDoc(collection(db, col), o); form.reset(); }); };
+envia(fb, "corpos", ["nome", "sexo", "tipo"]);
+envia(fr, "roupas", ["nome", "categoria", "sexo", "tipo"]);
+envia(fc, "cenarios", ["nome"]);
 document.body.addEventListener("click", e => {
   const d = e.target.dataset.d, t = e.target.dataset.t;
   if (d && confirm("Excluir? (Para usuários, isto remove o acesso; apague também em Authentication, se quiser.)")) run(() => deleteDoc(doc(db, ...d.split("/"))));
-  if (t) run(async () => { const [c, id] = t.split("/"); const all = await list(c); const it = all.find(x => x.id === id); await updateDoc(doc(db, c, id), { ativo: it.ativo === false }); });
+  if (t) run(async () => { const [c, id] = t.split("/"); const it = (await list(c)).find(x => x.id === id); await updateDoc(doc(db, c, id), { ativo: it.ativo === false }); });
 });
 render();
 </script></body></html>
