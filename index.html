@@ -1,0 +1,14 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escritório Virtual · Entrar</title><link rel="stylesheet" href="css/style.css"></head><body>
+<div class="login card"><h2>Escritório Virtual</h2><p style="color:var(--mut);margin-top:0">Acesso somente para usuários cadastrados.</p>
+<form id="f"><input id="e" type="email" placeholder="E-mail" required autocomplete="username">
+<input id="s" type="password" placeholder="Senha" required autocomplete="current-password"><button>Entrar</button></form>
+<p class="erro" id="m"></p></div>
+<script type="module">
+import { auth, signInWithEmailAndPassword } from "./js/firebase.js";
+const m = document.getElementById("m");
+if (location.search.includes("erro")) m.textContent = "Este e-mail não foi cadastrado pelo administrador.";
+f.onsubmit = async ev => { ev.preventDefault(); m.textContent = "";
+  try { await signInWithEmailAndPassword(auth, e.value, s.value); location.href = "app.html"; }
+  catch { m.textContent = "E-mail ou senha incorretos."; } };
+</script></body></html>

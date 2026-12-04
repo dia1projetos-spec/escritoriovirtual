@@ -1,0 +1,55 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escritório Virtual</title><link rel="stylesheet" href="css/style.css"></head><body>
+<header><b>Escritório Virtual</b><span id="nome"></span><a id="adm" href="admin.html" hidden>Painel admin</a><button class="sec" id="sair">Sair</button></header>
+<main class="grid">
+<section class="card"><h2>Meu avatar</h2><div class="stack" id="prev"></div>
+<select id="cat"></select><div class="items" id="items"></div><p><button id="salvar">Salvar avatar</button> <span id="ok"></span></p></section>
+<section class="card"><h2>Sala</h2><select id="sala"></select><p style="color:var(--mut)">Clique no cenário ou use as setas para andar.</p><canvas id="cv" width="800" height="450"></canvas></section>
+</main>
+<script type="module">
+import { auth, db, guard, list, signOut, doc, updateDoc } from "./js/firebase.js";
+const ORDEM = ["corpo", "calca", "camisa", "sapato", "cabelo"];
+const me = await guard();
+nome.textContent = me.nome || me.email; adm.hidden = me.role !== "admin";
+sair.onclick = async () => { await signOut(auth); location.href = "index.html"; };
+
+const roupas = (await list("roupas")).filter(r => r.ativo !== false);
+const salas = (await list("cenarios")).filter(c => c.ativo !== false);
+let av = { ...(me.avatar || {}) }, catAtual = ORDEM[0];
+const img = u => Object.assign(new Image(), { src: u });
+const camadas = () => ORDEM.map(c => roupas.find(r => r.id === av[c])).filter(Boolean);
+
+cat.innerHTML = ORDEM.map(c => `<option>${c}</option>`).join("");
+cat.onchange = () => { catAtual = cat.value; draw(); };
+function draw() {
+  prev.innerHTML = camadas().map(r => `<img src="${r.url}" alt="${r.nome}">`).join("");
+  items.innerHTML = "";
+  roupas.filter(r => r.categoria === catAtual).sort((a, b) => a.nome.localeCompare(b.nome)).forEach(r => {
+    const b = document.createElement("button"); b.title = r.nome; b.className = av[catAtual] === r.id ? "on" : "";
+    b.innerHTML = `<img src="${r.url}" alt="${r.nome}">`;
+    b.onclick = () => { av[catAtual] = av[catAtual] === r.id ? null : r.id; draw(); };
+    items.append(b);
+  });
+  if (!items.children.length) items.innerHTML = "<small>Nenhuma peça nesta categoria ainda.</small>";
+}
+salvar.onclick = async () => { await updateDoc(doc(db, "users", me.uid), { avatar: av }); ok.textContent = "Avatar salvo."; };
+draw();
+
+// Sala: cenário de fundo + avatar andando
+sala.innerHTML = salas.map(s => `<option value="${s.id}">${s.nome}</option>`).join("") || "<option>Nenhum cenário cadastrado</option>";
+const ctx = cv.getContext("2d"); let bg = null, p = { x: 400, y: 330, tx: 400, ty: 330 }; const keys = {};
+sala.onchange = () => { const s = salas.find(x => x.id === sala.value); bg = s && img(s.url); };
+sala.onchange();
+cv.onclick = e => { const r = cv.getBoundingClientRect(); p.tx = (e.clientX - r.left) * 800 / r.width; p.ty = (e.clientY - r.top) * 450 / r.height; };
+addEventListener("keydown", e => { if (e.key.startsWith("Arrow")) { keys[e.key] = 1; e.preventDefault(); } });
+addEventListener("keyup", e => delete keys[e.key]);
+(function loop() {
+  if (keys.ArrowLeft) p.tx = p.x - 8; if (keys.ArrowRight) p.tx = p.x + 8;
+  if (keys.ArrowUp) p.ty = p.y - 8; if (keys.ArrowDown) p.ty = p.y + 8;
+  const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy);
+  if (d > 3) { p.x += dx / d * Math.min(4, d); p.y += dy / d * Math.min(4, d); }
+  ctx.clearRect(0, 0, 800, 450); if (bg?.complete) ctx.drawImage(bg, 0, 0, 800, 450);
+  camadas().forEach(r => { const i = img(r.url); if (i.complete) ctx.drawImage(i, p.x - 64, p.y - 120, 128, 128); });
+  requestAnimationFrame(loop);
+})();
+</script></body></html>
