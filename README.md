@@ -24,3 +24,9 @@ Painel admin: cadastra usuários, roupas e cenários. Sem cadastro público.
 ## Segurança
 - A **API Secret do Cloudinary nunca vai no front-end** (por isso o preset unsigned). Como ela foi colada em chat, **gere uma nova** em Cloudinary → Settings → API Keys.
 - Quem se auto-cadastrar pela API do Firebase não entra: sem documento em `users`, as regras bloqueiam tudo e o app o desconecta.
+
+## Salas, objetos e movimentos
+- **Objetos:** cadastre no painel (PNG transparente + largura em % da sala).
+- **Cenários:** envie o fundo e clique em **Editar sala** para marcar a área caminhável, posicionar objetos, portas (para outra sala) e pontos de sentar. Salve.
+- **Movimentos:** na seção Movimentos, escolha um corpo ou roupa e envie a animação (parado, andar, sentar) em PNG, JPG, GIF ou WebP. Sem animação cadastrada, o sistema usa a imagem base (com balanço simulado ao andar).
+- Republique `firestore.rules` (agora inclui `objetos`).

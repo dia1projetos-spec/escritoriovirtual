@@ -53,3 +53,6 @@ export async function createUser(email, senha, nome, role) {
   await setDoc(doc(db, "users", c.user.uid), { email, nome, role, ativo: true, avatar: {} });
   await signOut(a);
 }
+
+// Imagem de uma peça para um movimento (parado/andar/sentar); se não houver, usa a imagem base.
+export const urlDe = (it, mov) => it?.anims?.[mov] || it?.url;

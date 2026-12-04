@@ -20,3 +20,10 @@ form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 canvas{width:100%;background:#dfe7ea;border-radius:8px;display:block}
 label{display:block;margin:8px 0;font-weight:600}label select{width:100%;margin-top:4px}
 h3{margin:14px 0 4px;font-size:15px}.msg{color:var(--mut);font-size:14px}
+#cena{position:relative;aspect-ratio:16/9;overflow:hidden;background:#dfe7ea;border-radius:8px;cursor:pointer;user-select:none}
+#cena>img,#cena svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cena img.o{position:absolute;transform:translate(-50%,-100%);pointer-events:none;height:auto}
+#eu{position:absolute;width:24%;aspect-ratio:1;transform-origin:50% 92%;pointer-events:none}
+#eu img{position:absolute;inset:0;width:100%;height:100%}
+.pt{position:absolute;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #fff;z-index:99999}
+.modos{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}

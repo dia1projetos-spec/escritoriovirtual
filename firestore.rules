@@ -11,6 +11,7 @@ service cloud.firestore {
     }
     match /corpos/{id}   { allow read: if logado(); allow write: if admin(); }
     match /roupas/{id}   { allow read: if logado(); allow write: if admin(); }
+    match /objetos/{id}  { allow read: if logado(); allow write: if admin(); }
     match /cenarios/{id} { allow read: if logado(); allow write: if admin(); }
   }
 }

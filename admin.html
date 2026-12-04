@@ -20,28 +20,48 @@
 <select name="tipo"><option value="todos">Serve: todos os tipos</option><option value="magro">Só magro</option><option value="medio">Só médio</option><option value="gordo">Só gordo</option></select>
 <input name="arq" type="file" accept="image/png,image/svg+xml,image/webp" required><button>Enviar roupa</button></form>
 <small>PNG com fundo transparente, do mesmo tamanho dos corpos (ex.: 512×512), desenhado sobre o corpo ao qual serve.</small><div id="lr"></div></section>
+<section class="card"><h2>Movimentos (animações)</h2>
+<form id="fm"><select name="col" id="mcol"><option value="corpos">Corpo</option><option value="roupas">Roupa</option></select>
+<select name="item" id="mitem"></select>
+<select name="mov"><option value="parado">Parado</option><option value="andar">Andar</option><option value="sentar">Sentar</option></select>
+<input name="arq" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required><button>Enviar movimento</button></form>
+<small>PNG, JPG, GIF ou WebP. GIF e WebP animam sozinhos. JPG não tem transparência (só serve se o fundo não aparecer). Corpo e roupas devem ter a mesma duração de animação para ficarem sincronizados.</small></section>
+<section class="card"><h2>Objetos da sala</h2>
+<form id="fo"><input name="nome" placeholder="Nome (ex.: Mesa grande)" required><input name="w" type="number" min="3" max="80" value="15" title="Largura na sala (%)" style="width:90px">
+<input name="arq" type="file" accept="image/png,image/webp,image/gif" required><button>Enviar objeto</button></form>
+<small>PNG com fundo transparente. "Largura" = % da largura da sala (15 é um bom começo).</small><div id="lo"></div></section>
 <section class="card"><h2>Cenários / salas</h2>
 <form id="fc"><input name="nome" placeholder="Nome da sala" required><input name="arq" type="file" accept="image/*" required><button>Enviar cenário</button></form>
-<div id="lc"></div></section>
+<small>Depois de enviar o fundo, clique em "Editar sala" para marcar área, objetos, portas e pontos de sentar.</small><div id="lc"></div></section>
 <p class="erro" id="m"></p></main>
 <script type="module">
 import { db, guard, list, upload, createUser, doc, addDoc, deleteDoc, collection, updateDoc } from "./js/firebase.js";
 await guard(true);
 const msg = t => m.textContent = t || "";
 async function run(fn) { msg(); try { await fn(); await render(); } catch (e) { msg(e.message); } }
-const row = (col, x, thumb, txt) => `<div class="row">${thumb ? `<img src="${thumb}" alt="">` : ""}<span>${txt}</span>
+const row = (col, x, thumb, txt, extra = "") => `<div class="row">${thumb ? `<img src="${thumb}" alt="">` : ""}<span>${txt}</span>${extra}
 <button class="sec" data-t="${col}/${x.id}" style="color:var(--ink)">${x.ativo === false ? "Ativar" : "Desativar"}</button><button class="del" data-d="${col}/${x.id}">Excluir</button></div>`;
+const dados = { corpos: [], roupas: [] };
+const movs = x => " · mov: " + (Object.keys(x.anims || {}).join(", ") || "nenhum");
 async function render() {
   lu.innerHTML = (await list("users")).map(u => row("users", u, "", `${u.nome} · ${u.email} · ${u.role}`)).join("");
-  lb.innerHTML = (await list("corpos")).map(c => row("corpos", c, c.url, `${c.nome} · ${c.sexo} · ${c.tipo}`)).join("");
-  lr.innerHTML = (await list("roupas")).map(r => row("roupas", r, r.url, `${r.nome} · ${r.categoria} · ${r.sexo || "todos"}/${r.tipo || "todos"}`)).join("");
-  lc.innerHTML = (await list("cenarios")).map(c => row("cenarios", c, c.url, c.nome)).join("");
+  dados.corpos = await list("corpos"); dados.roupas = await list("roupas");
+  lb.innerHTML = dados.corpos.map(c => row("corpos", c, c.url, `${c.nome} · ${c.sexo} · ${c.tipo}${movs(c)}`)).join("");
+  lr.innerHTML = dados.roupas.map(r => row("roupas", r, r.url, `${r.nome} · ${r.categoria} · ${r.sexo || "todos"}/${r.tipo || "todos"}${movs(r)}`)).join("");
+  lo.innerHTML = (await list("objetos")).map(o => row("objetos", o, o.url, `${o.nome} · largura ${o.w || 15}%`)).join("");
+  lc.innerHTML = (await list("cenarios")).map(c => row("cenarios", c, c.url, c.nome, `<a href="editor-sala.html?id=${c.id}">Editar sala</a>`)).join("");
+  fillItens();
 }
+const fillItens = () => mitem.innerHTML = dados[mcol.value].map(x => `<option value="${x.id}">${x.nome}</option>`).join("");
+mcol.onchange = fillItens;
+fm.onsubmit = e => { e.preventDefault(); const d = new FormData(fm);
+  run(async () => { const url = await upload(d.get("arq")); await updateDoc(doc(db, d.get("col"), d.get("item")), { ["anims." + d.get("mov")]: url }); fm.reset(); }); };
 fu.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(fu)); run(async () => { await createUser(d.email, d.senha, d.nome, d.role); fu.reset(); }); };
 const envia = (form, col, campos) => form.onsubmit = e => { e.preventDefault(); const d = new FormData(form);
-  run(async () => { const url = await upload(d.get("arq")); const o = { url, ativo: true }; campos.forEach(k => o[k] = d.get(k)); await addDoc(collection(db, col), o); form.reset(); }); };
+  run(async () => { const url = await upload(d.get("arq")); const o = { url, ativo: true }; campos.forEach(k => o[k] = k === "w" ? Number(d.get(k)) : d.get(k)); await addDoc(collection(db, col), o); form.reset(); }); };
 envia(fb, "corpos", ["nome", "sexo", "tipo"]);
 envia(fr, "roupas", ["nome", "categoria", "sexo", "tipo"]);
+envia(fo, "objetos", ["nome", "w"]);
 envia(fc, "cenarios", ["nome"]);
 document.body.addEventListener("click", e => {
   const d = e.target.dataset.d, t = e.target.dataset.t;
