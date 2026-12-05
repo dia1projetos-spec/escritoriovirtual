@@ -16,15 +16,14 @@
 <small>PNG, JPG, WebP ou GIF. PNG/JPG/WebP são convertidos para 512×512; GIF é exibido no mesmo quadro (exporte quadrado).</small><div id="lb"></div></section>
 
 <section class="card"><h2>Roupas</h2>
-<form id="fr"><input name="nome" placeholder="Nome da peça" required>
+<form id="fr"><input name="nome" placeholder="Nome da peça (ex.: Camiseta azul)">
 <select name="categoria"><option value="calca">Calça</option><option value="camisa">Camisa</option><option value="sapato">Sapato</option><option value="cabelo">Cabelo</option></select>
-<select name="sexo"><option value="todos">Serve: todos os sexos</option><option value="homem">Só homem</option><option value="mulher">Só mulher</option></select>
-<select name="tipo"><option value="todos">Serve: todos os tipos</option><option value="magro">Só magro</option><option value="medio">Só médio</option><option value="gordo">Só gordo</option></select>
-<input name="arq" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required><button>Enviar roupa</button></form>
-<small>Também convertida para 512×512. Desenhe a roupa já encaixada no corpo.</small><div id="lr"></div></section>
+<select name="alvo" id="ralvo"></select>
+<div class="grade6"><label class="arq">Homem · magro<input type="file" name="homem_magro" accept="image/png,image/jpeg,image/webp,image/gif"></label><label class="arq">Homem · médio<input type="file" name="homem_medio" accept="image/png,image/jpeg,image/webp,image/gif"></label><label class="arq">Homem · gordo<input type="file" name="homem_gordo" accept="image/png,image/jpeg,image/webp,image/gif"></label><label class="arq">Mulher · magra<input type="file" name="mulher_magro" accept="image/png,image/jpeg,image/webp,image/gif"></label><label class="arq">Mulher · média<input type="file" name="mulher_medio" accept="image/png,image/jpeg,image/webp,image/gif"></label><label class="arq">Mulher · gorda<input type="file" name="mulher_gordo" accept="image/png,image/jpeg,image/webp,image/gif"></label></div><button>Salvar roupa</button></form>
+<small>Cadastre a roupa <b>uma vez</b> e envie a versão desenhada para cada corpo. O sistema usa automaticamente a versão do corpo do usuário; se não houver versão para aquele corpo, a peça simplesmente não aparece para ele. Para completar uma roupa depois, escolha "Completar" e envie só as versões novas.</small><div id="lr"></div></section>
 
 <section class="card"><h2>Movimentos (animações)</h2>
-<form id="fm"><select name="col" id="mcol"><option value="corpos">Corpo</option><option value="roupas">Roupa</option></select><select name="item" id="mitem"></select>
+<form id="fm"><select name="col" id="mcol"><option value="corpos">Corpo</option><option value="roupas">Roupa</option></select><select name="item" id="mitem"></select><select name="var" id="mvar" hidden><option value="homem_magro">Homem · magro</option><option value="homem_medio">Homem · médio</option><option value="homem_gordo">Homem · gordo</option><option value="mulher_magro">Mulher · magra</option><option value="mulher_medio">Mulher · média</option><option value="mulher_gordo">Mulher · gorda</option></select>
 <select name="mov"><option value="parado">Parado</option><option value="andar">Andar</option><option value="sentar">Sentar</option></select>
 <input name="arq" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required><button>Enviar movimento</button></form>
 <small>PNG/JPG/WebP são padronizados em 512×512. GIF é exibido no mesmo quadro; para encaixar, exporte o GIF em quadrado.</small></section>
@@ -61,7 +60,11 @@ async function render() {
   for (const u of dados.users) if (!dados.perfis.find(x => x.id === u.id)) await setDoc(doc(db, "perfis", u.id), { nome: u.nome, avatar: u.avatar || {} }); // contatos do computador
   lu.innerHTML = dados.users.map(u => row("users", u, "", `${u.nome} · ${u.email} · ${u.role}`)).join("");
   lb.innerHTML = dados.corpos.map(c => row("corpos", c, c.url, `${c.nome} · ${c.sexo} · ${c.tipo}${movs(c)}`)).join("");
-  lr.innerHTML = dados.roupas.map(r => row("roupas", r, r.url, `${r.nome} · ${r.categoria} · ${r.sexo || "todos"}/${r.tipo || "todos"}${movs(r)}`)).join("");
+  lr.innerHTML = dados.roupas.map(r => { const ks = Object.keys(r.variantes || {}), nm = k => k.replace("_", " ");
+    const mini = ks.length ? `<span class="mini">${ks.map(k => `<img src="${r.variantes[k].url}" title="${nm(k)}" alt="">`).join("")}</span>` : "";
+    const info = ks.length ? ks.map(k => nm(k) + (Object.keys(r.variantes[k].anims || {}).length ? " (" + Object.keys(r.variantes[k].anims).join("/") + ")" : "")).join(", ") : `${r.sexo || "todos"}/${r.tipo || "todos"}${movs(r)}`;
+    return row("roupas", r, ks.length ? "" : r.url, `${r.nome} · ${r.categoria} · ${info}`, mini); }).join("");
+  ralvo.innerHTML = '<option value="">Nova roupa</option>' + dados.roupas.map(x => `<option value="${x.id}">Completar: ${x.nome}</option>`).join("");
   lo.innerHTML = dados.objetos.map(o => row("objetos", o, "", `${o.nome} · ângulos: ${Object.keys(o.angulos || { frente: 1 }).join(", ")}`,
     `<span class="mini">${Object.entries(o.angulos || { frente: o.url }).map(([a, u]) => `<img src="${u}" title="${a}" alt="${a}">`).join("")}</span>`)).join("");
   osub.innerHTML = '<option value="">Novo objeto</option>' + dados.objetos.map(x => `<option value="${x.id}">Substituir: ${x.nome}</option>`).join("");
@@ -69,15 +72,28 @@ async function render() {
     `<a href="editor-sala.html?id=${c.id}">Editar sala</a><select data-dono="${c.id}"><option value="">Pública</option>${dados.users.map(u => `<option value="${u.id}"${c.dono === u.id ? " selected" : ""}>${u.nome}</option>`).join("")}</select>`)).join("");
   mitem.innerHTML = dados[mcol.value].map(x => `<option value="${x.id}">${x.nome}</option>`).join("");
 }
-mcol.onchange = () => mitem.innerHTML = dados[mcol.value].map(x => `<option value="${x.id}">${x.nome}</option>`).join("");
+mcol.onchange = () => { mitem.innerHTML = dados[mcol.value].map(x => `<option value="${x.id}">${x.nome}</option>`).join(""); mvar.hidden = mcol.value !== "roupas"; };
 fu.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(fu)); run(async () => { await createUser(d.email, d.senha, d.nome, d.role); fu.reset(); }); };
 const envia = (form, col, campos) => form.onsubmit = e => { e.preventDefault(); const d = new FormData(form);
   run(async () => { const url = await upload(await normalizar(d.get("arq"))); const o = { url, ativo: true }; campos.forEach(k => o[k] = d.get(k)); await addDoc(collection(db, col), o); form.reset(); }); };
 envia(fb, "corpos", ["nome", "sexo", "tipo"]);
-envia(fr, "roupas", ["nome", "categoria", "sexo", "tipo"]);
+const CHAVES = ["homem_magro", "homem_medio", "homem_gordo", "mulher_magro", "mulher_medio", "mulher_gordo"];
+fr.onsubmit = e => { e.preventDefault(); const d = new FormData(fr);
+  run(async () => {
+    const ks = CHAVES.filter(k => d.get(k) && d.get(k).size), alvo = d.get("alvo");
+    if (!ks.length) throw new Error("Envie pelo menos uma versão (de qualquer corpo).");
+    if (!alvo && !d.get("nome").trim()) throw new Error("Dê um nome para a roupa.");
+    const urls = {}; for (const k of ks) urls[k] = await upload(await normalizar(d.get(k)));
+    if (alvo) { const up = {}; ks.forEach(k => up[`variantes.${k}.url`] = urls[k]); if (d.get("nome").trim()) up.nome = d.get("nome").trim(); await updateDoc(doc(db, "roupas", alvo), up); }
+    else { const variantes = {}; ks.forEach(k => variantes[k] = { url: urls[k] }); await addDoc(collection(db, "roupas"), { nome: d.get("nome").trim(), categoria: d.get("categoria"), variantes, ativo: true }); }
+    fr.reset(); }); };
 fc.onsubmit = e => { e.preventDefault(); const d = new FormData(fc); run(async () => { const url = await upload(d.get("arq")); await addDoc(collection(db, "cenarios"), { nome: d.get("nome"), url, ativo: true }); fc.reset(); }); };
-fm.onsubmit = e => { e.preventDefault(); const d = new FormData(fm);
-  run(async () => { const url = await upload(await normalizar(d.get("arq"))); await updateDoc(doc(db, d.get("col"), d.get("item")), { ["anims." + d.get("mov")]: url }); fm.reset(); }); };
+fm.onsubmit = e => { e.preventDefault(); const d = new FormData(fm), col = d.get("col"), id = d.get("item"), mov = d.get("mov");
+  run(async () => {
+    let caminho = "anims." + mov;
+    if (col === "roupas") { const r = dados.roupas.find(x => x.id === id), v = d.get("var");
+      if (r?.variantes) { if (!r.variantes[v]) throw new Error("Essa roupa ainda não tem versão para este corpo. Cadastre a versão primeiro."); caminho = `variantes.${v}.anims.${mov}`; } }
+    const url = await upload(await normalizar(d.get("arq"))); await updateDoc(doc(db, col, id), { [caminho]: url }); fm.reset(); }); };
 fo.onsubmit = e => { e.preventDefault(); const d = new FormData(fo), nomes = ["frente", "direita", "costas", "esquerda"];
   run(async () => {
     const arqs = nomes.map(n => { const f = d.get(n); return f && f.size ? f : null; }), norm = await normalizarGrupo(arqs), angulos = {};

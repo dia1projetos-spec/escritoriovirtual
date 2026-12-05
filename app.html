@@ -50,8 +50,14 @@ const objs = Object.fromEntries((await seguro("objetos")).filter(o => o.ativo !=
 let perfis = Object.fromEntries((await seguro("perfis")).map(x => [x.id, x])), rp = false;
 if (faltam.length) document.getElementById("aviso").hidden = false, document.getElementById("aviso").textContent = "Sem permissão para ler: " + faltam.join(", ") + ". Publique o firestore.rules novo (do ZIP) no Firebase → Firestore → Regras.";
 let av = { ...(me.avatar || {}) }, catAtual = ORDEM[0];
-const layersDe = a => [corpos_.find(c => c.id === a?.corpo), ...ORDEM.map(k => roupas.find(r => r.id === a?.[k]))].filter(Boolean);
-const ok1 = (v, e) => !v || v === "todos" || v === e, serve = r => ok1(r.sexo, av.sexo) && ok1(r.tipo, av.tipo);
+// Uma roupa tem uma versão desenhada para cada corpo (variantes "sexo_tipo"); a certa é escolhida automaticamente.
+const ok1 = (v, e) => !v || v === "todos" || v === e;
+const camada = (r, a) => {
+  if (r.variantes) { const v = r.variantes[`${a?.sexo}_${a?.tipo}`]; return v ? { id: r.id, nome: r.nome, url: v.url, anims: v.anims } : null; }
+  return ok1(r.sexo, a?.sexo) && ok1(r.tipo, a?.tipo) ? r : null; // roupas antigas (uma imagem só)
+};
+const serve = r => !!camada(r, av);
+const layersDe = a => [corpos_.find(c => c.id === a?.corpo), ...ORDEM.map(k => { const r = roupas.find(x => x.id === a?.[k]); return r && camada(r, a); })].filter(Boolean);
 const foto = (a, n = "?") => { const l = layersDe(a);
   return `<div class="foto">${l.length ? `<div class="f">${l.map(r => `<img src="${urlDe(r, "parado")}" alt="">`).join("")}</div>` : `<span class="ini">${esc((n || "?")[0])}</span>`}</div>`; };
 const gravarPerfil = () => setDoc(doc(db, "perfis", me.uid), { nome: meuNome, avatar: av }, { merge: true }).catch(() => {});
@@ -72,10 +78,10 @@ sexo.onchange = tipo.onchange = () => {
   ORDEM.forEach(k => { const r = roupas.find(x => x.id === av[k]); if (r && !serve(r)) av[k] = null; });
   desenhar();
 };
-function botoes(el, lista, chave) {
+function botoes(el, lista, chave, thumb = r => r.url) {
   el.innerHTML = "";
   lista.forEach(r => { const b = document.createElement("button"); b.title = r.nome; b.className = av[chave] === r.id ? "on" : "";
-    b.innerHTML = `<img src="${r.url}" alt="${esc(r.nome)}">`; b.onclick = () => { av[chave] = av[chave] === r.id ? null : r.id; desenhar(); }; el.append(b); });
+    b.innerHTML = `<img src="${thumb(r)}" alt="${esc(r.nome)}">`; b.onclick = () => { av[chave] = av[chave] === r.id ? null : r.id; desenhar(); }; el.append(b); });
   if (!lista.length) el.innerHTML = '<small class="msgx">Nada disponível aqui ainda.</small>';
 }
 function desenhar() {
@@ -84,7 +90,7 @@ function desenhar() {
   if (!av.sexo || !av.tipo) { corpos.innerHTML = '<small class="msgx">Escolha o sexo e o tipo de corpo.</small>'; items.innerHTML = ""; return; }
   botoes(corpos, corpos_.filter(c => c.sexo === av.sexo && c.tipo === av.tipo), "corpo");
   if (!av.corpo) { items.innerHTML = '<small class="msgx">Escolha a aparência primeiro.</small>'; return; }
-  botoes(items, roupas.filter(r => r.categoria === catAtual && serve(r)), catAtual);
+  botoes(items, roupas.filter(r => r.categoria === catAtual && serve(r)), catAtual, r => camada(r, av).url);
 }
 salvar.onclick = async () => { await updateDoc(doc(db, "users", me.uid), { avatar: av }); await gravarPerfil(); ok.textContent = "Avatar salvo."; };
 desenhar();

@@ -17,7 +17,7 @@ Painel admin: cadastra usuários, roupas e cenários. Sem cadastro público.
 ## Uso
 - Entre em `index.html` → Painel admin → cadastre **peças** (comece pelo corpo base) e **cenários**.
 - **Corpos:** cadastre por sexo (homem/mulher) e tipo (magro/médio/gordo). Pode haver vários por combinação.
-- **Roupas:** cadastre dizendo para qual sexo/tipo servem (ou "todos"). O editor só mostra as compatíveis.
+- **Roupas:** cadastre a peça UMA vez e envie a versão desenhada para cada corpo (homem/mulher × magro/médio/gordo). O jogo usa automaticamente a versão do corpo escolhido; se não houver versão para aquele corpo, a peça não aparece. Para completar depois, use "Completar" e envie só as versões novas. Movimentos de roupa são enviados por versão de corpo.
 - Ordem das camadas: corpo → calça → camisa → sapato → cabelo (em `app.html`, constante `ORDEM`).
 - **Atualizou o projeto?** Republique também `firestore.rules` (agora inclui a coleção `corpos`).
 
