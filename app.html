@@ -1,6 +1,12 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Escritório Virtual</title><link rel="stylesheet" href="css/cena.css"><link rel="stylesheet" href="css/game.css"></head>
 <body class="jogo">
+<div id="aviso" hidden></div>
+<script>
+const mostrar=t=>{const b=document.getElementById("aviso");if(b){b.hidden=false;b.textContent=t}};
+addEventListener("error",e=>mostrar("Erro: "+(e.message||"não carregou "+(e.target&&(e.target.src||e.target.href)))),true);
+addEventListener("unhandledrejection",e=>mostrar("Erro: "+(e.reason&&e.reason.message||e.reason)));
+</script>
 <div id="topo"><span class="logo">Escritório Virtual</span><select id="sala" aria-label="Sala"></select><span class="esp"></span>
 <span id="nome"></span><button class="bt sec" id="btAv">Avatar</button><button class="bt sec" id="btOrg" hidden>Organizar minha sala</button>
 <button class="bt" id="btPc">Computador<span id="badge" hidden></span></button><a id="adm" href="admin.html" hidden>Admin</a><button class="bt sec" id="sair">Sair</button></div>
@@ -36,11 +42,13 @@ const me = await guard(), meuNome = me.nome || me.email;
 nome.textContent = meuNome; adm.hidden = me.role !== "admin";
 sair.onclick = async () => { try { await deleteDoc(doc(db, "presenca", me.uid)); } catch {} await signOut(auth); location.href = "index.html"; };
 
-const corpos_ = (await list("corpos")).filter(c => c.ativo !== false);
-const roupas = (await list("roupas")).filter(r => r.ativo !== false);
-const salas = (await list("cenarios")).filter(c => c.ativo !== false && (!c.dono || c.dono === me.uid || me.role === "admin"));
-const objs = Object.fromEntries((await list("objetos")).filter(o => o.ativo !== false).map(o => [o.id, o]));
-let perfis = Object.fromEntries((await list("perfis")).map(x => [x.id, x])), rp = false;
+const faltam = [], seguro = n => list(n).catch(() => { faltam.push(n); return []; });
+const corpos_ = (await seguro("corpos")).filter(c => c.ativo !== false);
+const roupas = (await seguro("roupas")).filter(r => r.ativo !== false);
+const salas = (await seguro("cenarios")).filter(c => c.ativo !== false && (!c.dono || c.dono === me.uid || me.role === "admin"));
+const objs = Object.fromEntries((await seguro("objetos")).filter(o => o.ativo !== false).map(o => [o.id, o]));
+let perfis = Object.fromEntries((await seguro("perfis")).map(x => [x.id, x])), rp = false;
+if (faltam.length) document.getElementById("aviso").hidden = false, document.getElementById("aviso").textContent = "Sem permissão para ler: " + faltam.join(", ") + ". Publique o firestore.rules novo (do ZIP) no Firebase → Firestore → Regras.";
 let av = { ...(me.avatar || {}) }, catAtual = ORDEM[0];
 const layersDe = a => [corpos_.find(c => c.id === a?.corpo), ...ORDEM.map(k => roupas.find(r => r.id === a?.[k]))].filter(Boolean);
 const ok1 = (v, e) => !v || v === "todos" || v === e, serve = r => ok1(r.sexo, av.sexo) && ok1(r.tipo, av.tipo);
@@ -154,7 +162,7 @@ chatf.onsubmit = e => {
 
 // ---------- Computador ----------
 let msgs = [];
-btPc.onclick = async () => { pc.hidden = false; perfis = Object.fromEntries((await list("perfis")).map(x => [x.id, x])); listarMsgs();
+btPc.onclick = async () => { pc.hidden = false; perfis = Object.fromEntries((await seguro("perfis")).map(x => [x.id, x])); listarMsgs();
   dest.innerHTML = Object.entries(perfis).filter(([id]) => id !== me.uid).map(([id, x]) => `<option value="${id}">${esc(x.nome)}</option>`).join("") || "<option value=''>Ninguém cadastrado</option>"; };
 pcx.onclick = () => pc.hidden = true;
 document.querySelectorAll("[data-aba]").forEach(b => b.onclick = () => {
@@ -193,7 +201,7 @@ enviar.onclick = async () => {
     for (const [id, o] of Object.entries(outros)) {
       const d2 = o.d, vivo = agora - d2.ts < 25000; o.el.hidden = !vivo; if (!vivo) continue;
       o.cx = o.cx ?? d2.x; o.cy = o.cy ?? d2.y; o.cx += (d2.x - o.cx) * .2; o.cy += (d2.y - o.cy) * .2;
-      if (!perfis[id] && !rp) { rp = true; list("perfis").then(l => { perfis = Object.fromEntries(l.map(x => [x.id, x])); setTimeout(() => rp = false, 5000); }); }
+      if (!perfis[id] && !rp) { rp = true; list("perfis").catch(() => []).then(l => { perfis = Object.fromEntries(l.map(x => [x.id, x])); setTimeout(() => rp = false, 8000); }); }
       pintar(o.el, layersDe(perfis[id]?.avatar), d2.st, JSON.stringify(perfis[id]?.avatar || {}));
       posicionar(o.el, o.cx, o.cy, d2.flip || 1);
       if (dist(p, d2) < R) alguem = true;

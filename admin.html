@@ -12,15 +12,15 @@
 <form id="fb"><input name="nome" placeholder="Nome (ex.: Homem magro 1)" required>
 <select name="sexo"><option value="homem">Homem</option><option value="mulher">Mulher</option></select>
 <select name="tipo"><option value="magro">Magro</option><option value="medio">Médio</option><option value="gordo">Gordo</option></select>
-<input name="arq" type="file" accept="image/png,image/jpeg,image/webp" required><button>Enviar corpo</button></form>
-<small>Qualquer tamanho: o sistema converte para 512×512 automaticamente (todos iguais).</small><div id="lb"></div></section>
+<input name="arq" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required><button>Enviar corpo</button></form>
+<small>PNG, JPG, WebP ou GIF. PNG/JPG/WebP são convertidos para 512×512; GIF é exibido no mesmo quadro (exporte quadrado).</small><div id="lb"></div></section>
 
 <section class="card"><h2>Roupas</h2>
 <form id="fr"><input name="nome" placeholder="Nome da peça" required>
 <select name="categoria"><option value="calca">Calça</option><option value="camisa">Camisa</option><option value="sapato">Sapato</option><option value="cabelo">Cabelo</option></select>
 <select name="sexo"><option value="todos">Serve: todos os sexos</option><option value="homem">Só homem</option><option value="mulher">Só mulher</option></select>
 <select name="tipo"><option value="todos">Serve: todos os tipos</option><option value="magro">Só magro</option><option value="medio">Só médio</option><option value="gordo">Só gordo</option></select>
-<input name="arq" type="file" accept="image/png,image/jpeg,image/webp" required><button>Enviar roupa</button></form>
+<input name="arq" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required><button>Enviar roupa</button></form>
 <small>Também convertida para 512×512. Desenhe a roupa já encaixada no corpo.</small><div id="lr"></div></section>
 
 <section class="card"><h2>Movimentos (animações)</h2>
@@ -30,15 +30,19 @@
 <small>PNG/JPG/WebP são padronizados em 512×512. GIF é exibido no mesmo quadro; para encaixar, exporte o GIF em quadrado.</small></section>
 
 <section class="card"><h2>Objetos da sala</h2>
-<form id="fo"><input name="nome" placeholder="Nome (ex.: Sofá)" required><input name="arq" type="file" accept="image/png,image/jpeg,image/webp" required><button>Cadastrar objeto (ângulo frente)</button></form>
+<form id="fo"><input name="nome" placeholder="Nome (ex.: Sofá)" required><input name="arq" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required><button>Cadastrar objeto (ângulo frente)</button></form>
 <form id="fa" style="margin-top:8px"><select name="obj" id="aobj"></select><select name="ang"><option>frente</option><option>direita</option><option>costas</option><option>esquerda</option></select>
-<input name="arq" type="file" accept="image/png,image/jpeg,image/webp" required><button>Adicionar ângulo ao objeto</button></form>
+<input name="arq" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required><button>Adicionar ângulo ao objeto</button></form>
 <small>Todos os objetos ficam no mesmo tamanho (margens transparentes são cortadas e a base apoiada no chão). Ao montar a sala você escolhe o ângulo.</small><div id="lo"></div></section>
 
 <section class="card"><h2>Cenários / salas</h2>
 <form id="fc"><input name="nome" placeholder="Nome da sala" required><input name="arq" type="file" accept="image/*" required><button>Enviar cenário</button></form>
 <small>Depois: "Editar sala" (área, objetos, portas, sentar) e, no seletor, designe a sala a um usuário (sala pessoal) ou deixe Pública.</small><div id="lc"></div></section>
-<p class="erro" id="m"></p></main>
+</main><p class="erro" id="m" style="position:fixed;bottom:0;left:0;right:0;margin:0;padding:8px 16px;background:#fde8e8"></p>
+<script>
+addEventListener("error",e=>{const m=document.getElementById("m");m.textContent="Erro: "+(e.message||"não carregou "+(e.target&&(e.target.src||e.target.href)))},true);
+addEventListener("unhandledrejection",e=>{document.getElementById("m").textContent="Erro: "+(e.reason&&e.reason.message||e.reason)});
+</script>
 <script type="module">
 import { db, guard, list, upload, normalizar, createUser, doc, addDoc, deleteDoc, collection, updateDoc } from "./js/firebase.js";
 await guard(true);
