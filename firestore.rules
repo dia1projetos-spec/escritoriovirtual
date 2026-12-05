@@ -15,13 +15,17 @@ service cloud.firestore {
       allow create: if logado() && request.resource.data.de == request.auth.uid;
       allow read, delete: if logado() && resource.data.para == request.auth.uid;
     }
+    match /voz/{id} {
+      allow create: if logado() && request.resource.data.de == request.auth.uid;
+      allow read, delete: if logado() && resource.data.para == request.auth.uid;
+    }
     match /corpos/{id}   { allow read: if logado(); allow write: if admin(); }
     match /roupas/{id}   { allow read: if logado(); allow write: if admin(); }
     match /objetos/{id}  { allow read: if logado(); allow write: if admin(); }
     match /cenarios/{id} {
       allow read: if logado();
       allow write: if admin();
-      allow update: if logado() && resource.data.dono == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['objetos']);
+      allow update: if logado() && resource.data.dono == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['objetos', 'senhaHash', 'senhaSal']);
     }
   }
 }

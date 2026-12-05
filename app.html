@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Escritório Virtual</title><link rel="stylesheet" href="css/cena.css"><link rel="stylesheet" href="css/game.css"></head>
 <body class="jogo">
 <div id="aviso" hidden></div>
@@ -7,35 +7,42 @@ const mostrar=t=>{const b=document.getElementById("aviso");if(b){b.hidden=false;
 addEventListener("error",e=>mostrar("Erro: "+(e.message||"não carregou "+(e.target&&(e.target.src||e.target.href)))),true);
 addEventListener("unhandledrejection",e=>mostrar("Erro: "+(e.reason&&e.reason.message||e.reason)));
 </script>
+<div id="jogo">
 <div id="topo"><span class="logo">Escritório Virtual</span><select id="sala" aria-label="Sala"></select><div id="online" aria-label="Online agora"></div><span class="esp"></span>
-<span id="nome"></span><button class="bt sec" id="btAv">Avatar</button><button class="bt sec" id="btOrg" hidden>Organizar minha sala</button>
-<button class="bt" id="btPc">Computador<span id="badge" hidden></span></button><a id="adm" href="admin.html" hidden>Admin</a><button class="bt sec" id="sair">Sair</button></div>
-
+<span id="nome"></span><button class="bt sec" id="btAv">Avatar</button><button class="bt sec" id="btOrg" hidden>Organizar sala</button><button class="bt sec" id="btTela">Tela cheia</button><a id="adm" href="admin.html" hidden>Admin</a><button class="bt sec" id="sair">Sair</button></div>
 <div id="palco">
-  <div id="cena"><img id="fundo" alt=""><div id="obj"></div><div id="gente"></div><div id="vinheta"></div><div id="feed"></div></div>
-  <form id="chatf"><input id="chatin" maxlength="140" autocomplete="off" disabled placeholder="Aproxime-se de alguém para conversar"><button class="bt">Enviar</button></form>
-</div>
+  <div id="cena"><img id="fundo" alt=""><div id="obj"></div><div id="gente"></div><button id="acessar" hidden>Acessar<span id="badge" hidden></span></button><div id="vinheta"></div></div>
+  <div id="titulo"></div><div id="feed"></div>
+  <form id="chatf"><button type="button" class="bt sec" id="btVoz" title="Falar por voz">Voz</button><button type="button" class="bt sec" id="btMudo" hidden>Mutar</button>
+  <input id="chatin" maxlength="140" autocomplete="off" disabled placeholder="Aproxime-se de alguém para conversar"><button class="bt">Enviar</button></form>
+  <button class="bt" id="btFora" hidden>Sair da tela cheia</button>
+</div></div>
 
-<aside class="gaveta" id="gav" hidden><h2>Meu avatar</h2><div class="stack" id="prev"></div>
+<aside class="gaveta" id="gav" hidden><h2>Meu avatar <button class="bt sec" id="gavx" type="button">Fechar</button></h2><div class="stack" id="prev"></div>
 <label>Sexo <select id="sexo"><option value="">Escolha…</option><option value="homem">Homem</option><option value="mulher">Mulher</option></select></label>
 <label>Tipo de corpo <select id="tipo"><option value="">Escolha…</option><option value="magro">Magro</option><option value="medio">Médio</option><option value="gordo">Gordo</option></select></label>
 <h3>Aparência</h3><div class="items" id="corpos"></div>
 <h3>Roupas</h3><select id="cat"></select><div class="items" id="items"></div>
-<p><button class="bt" id="salvar">Salvar avatar</button> <span id="ok" class="msgx"></span></p></aside>
+<p><button class="bt" id="salvar">Salvar avatar</button> <button class="bt sec" id="descartar" type="button">Descartar mudanças</button></p><p id="ok" class="msgx">O avatar só muda quando você salva.</p></aside>
 
-<aside class="gaveta" id="gobj" hidden><h2>Organizar minha sala</h2>
-<p class="msgx">Clique num objeto abaixo para colocá-lo na sala. Depois arraste para mover; clique nele para trocar o ângulo ou excluir.</p>
-<div class="items" id="paleta"></div><p><button class="bt" id="salvarSala">Salvar e sair</button> <span id="okSala" class="msgx"></span></p></aside>
+<aside class="gaveta" id="gobj" hidden><h2>Organizar sala</h2>
+<p class="msgx">Toque num objeto para colocá-lo na sala. Arraste para mover; toque nele para trocar o ângulo ou excluir. Objetos decorativos ficam em cima de outros (ex.: um vaso sobre a mesa).</p>
+<div class="items" id="paleta"></div><p><button class="bt" id="salvarSala">Salvar e sair</button></p></aside>
 
 <div class="modal" id="pc" hidden><div class="janela"><div class="barra-pc"><span>Meu computador</span><button class="bt sec" id="pcx">Fechar</button></div>
-<div class="abas"><button class="bt on" data-aba="msgs">Mensagens</button><button class="bt sec" data-aba="env">Escrever</button></div>
+<div class="abas"><button class="bt on" data-aba="msgs">Mensagens</button><button class="bt sec" data-aba="env">Escrever</button><button class="bt sec" data-aba="sala" id="abaSala" hidden>Minha sala</button></div>
 <div class="corpo-pc"><div id="aMsgs"></div>
-<div id="aEnv" hidden><select id="dest"></select><textarea id="txt" maxlength="500" placeholder="Escreva sua mensagem…"></textarea><button class="bt" id="enviar">Enviar</button> <span id="envok" class="msgx"></span></div></div></div></div>
+<div id="aEnv" hidden><select id="dest"></select><textarea id="txt" maxlength="500" placeholder="Escreva sua mensagem…"></textarea><button class="bt" id="enviar">Enviar</button> <span id="envok" class="msgx"></span></div>
+<div id="aSala" hidden><p class="msgx">Defina uma senha para quem quiser entrar na sua sala. Você entra sempre sem senha.</p><select id="selSala"></select>
+<input id="novaSenha" type="password" placeholder="Nova senha (mín. 4 caracteres)" autocomplete="new-password"><button class="bt" id="salvarSenha">Salvar senha</button> <button class="bt sec" id="tirarSenha">Remover senha</button> <p id="senhaOk" class="msgx"></p></div></div></div></div>
+
+<div class="modal" id="pw" hidden><div class="janela" style="width:min(380px,100%)"><div class="barra-pc"><span id="pwTit">Sala protegida</span></div>
+<form class="corpo-pc" id="pwForm"><input id="pwIn" type="password" placeholder="Senha da sala" autocomplete="off"><p id="pwMsg" class="msgx"></p><button class="bt">Entrar</button> <button class="bt sec" type="button" id="pwCancel">Cancelar</button></form></div></div>
 
 <script type="module">
-import { auth, db, guard, list, signOut, doc, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, urlDe } from "./js/firebase.js";
-import { editorObjetos, srcObj } from "./js/objetos.js";
-const ORDEM = ["calca", "camisa", "sapato", "cabelo"], R = .2;
+import { auth, db, guard, list, signOut, doc, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, urlDe, hashSenha } from "./js/firebase.js";
+import { editorObjetos, srcObj, ehPC } from "./js/objetos.js";
+const ORDEM = ["calca", "camisa", "sapato", "cabelo"], R = .2, RV = .3;
 const NOMES = { calca: "Calça", camisa: "Camisa", sapato: "Sapato", cabelo: "Cabelo" };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const me = await guard(), meuNome = me.nome || me.email;
@@ -48,27 +55,30 @@ const roupas = (await seguro("roupas")).filter(r => r.ativo !== false);
 const salas = (await seguro("cenarios")).filter(c => c.ativo !== false);
 const objs = Object.fromEntries((await seguro("objetos")).filter(o => o.ativo !== false).map(o => [o.id, o]));
 let perfis = Object.fromEntries((await seguro("perfis")).map(x => [x.id, x])), rp = false;
-if (faltam.length) document.getElementById("aviso").hidden = false, document.getElementById("aviso").textContent = "Sem permissão para ler: " + faltam.join(", ") + ". Publique o firestore.rules novo (do ZIP) no Firebase → Firestore → Regras.";
-let av = { ...(me.avatar || {}) }, catAtual = ORDEM[0];
-// Uma roupa tem uma versão desenhada para cada corpo (variantes "sexo_tipo"); a certa é escolhida automaticamente.
+if (faltam.length) { aviso.hidden = false; aviso.textContent = "Sem permissão para ler: " + faltam.join(", ") + ". Publique o firestore.rules novo (do ZIP) no Firebase → Firestore → Regras."; }
+
+// Avatar: "salvo" é o que aparece na sala; "av" é o rascunho do editor (só vale ao salvar).
+let avSalvo = { ...(me.avatar || {}) }, av = { ...avSalvo }, catAtual = ORDEM[0];
 const ok1 = (v, e) => !v || v === "todos" || v === e;
 const camada = (r, a) => {
   if (r.variantes) { const v = r.variantes[`${a?.sexo}_${a?.tipo}`]; return v ? { id: r.id, nome: r.nome, url: v.url, anims: v.anims } : null; }
-  return ok1(r.sexo, a?.sexo) && ok1(r.tipo, a?.tipo) ? r : null; // roupas antigas (uma imagem só)
+  return ok1(r.sexo, a?.sexo) && ok1(r.tipo, a?.tipo) ? r : null;
 };
 const serve = r => !!camada(r, av);
 const layersDe = a => [corpos_.find(c => c.id === a?.corpo), ...ORDEM.map(k => { const r = roupas.find(x => x.id === a?.[k]); return r && camada(r, a); })].filter(Boolean);
 const foto = (a, n = "?") => { const l = layersDe(a);
   return `<div class="foto">${l.length ? `<div class="f">${l.map(r => `<img src="${urlDe(r, "parado")}" alt="">`).join("")}</div>` : `<span class="ini">${esc((n || "?")[0])}</span>`}</div>`; };
-const gravarPerfil = () => setDoc(doc(db, "perfis", me.uid), { nome: meuNome, avatar: av }, { merge: true }).catch(() => {});
+const gravarPerfil = () => setDoc(doc(db, "perfis", me.uid), { nome: meuNome, avatar: avSalvo }, { merge: true }).catch(() => {});
 gravarPerfil();
-if (me.role === "admin") try { // garante que todos os usuários cadastrados existam na lista de contatos
+if (me.role === "admin") try {
   for (const u of await list("users")) if (!perfis[u.id]) { const x = { nome: u.nome, avatar: u.avatar || {} }; await setDoc(doc(db, "perfis", u.id), x); perfis[u.id] = { id: u.id, ...x }; }
 } catch {}
 setInterval(async () => { const l = await list("perfis").catch(() => null); if (l) perfis = Object.fromEntries(l.map(x => [x.id, x])); }, 60000);
 
-// ---------- Avatar (gaveta) ----------
-btAv.onclick = () => { gav.hidden = !gav.hidden; gobj.hidden = true; };
+// ---------- Editor de avatar ----------
+btAv.onclick = () => { av = { ...avSalvo }; ok.textContent = "O avatar só muda quando você salva."; desenhar(); gav.hidden = !gav.hidden; gobj.hidden = true; };
+gavx.onclick = () => { gav.hidden = true; };
+descartar.onclick = () => { av = { ...avSalvo }; ok.textContent = "Mudanças descartadas."; desenhar(); };
 cat.innerHTML = ORDEM.map(c => `<option value="${c}">${NOMES[c]}</option>`).join("");
 cat.onchange = () => { catAtual = cat.value; desenhar(); };
 sexo.onchange = tipo.onchange = () => {
@@ -92,48 +102,106 @@ function desenhar() {
   if (!av.corpo) { items.innerHTML = '<small class="msgx">Escolha a aparência primeiro.</small>'; return; }
   botoes(items, roupas.filter(r => r.categoria === catAtual && serve(r)), catAtual, r => camada(r, av).url);
 }
-salvar.onclick = async () => { await updateDoc(doc(db, "users", me.uid), { avatar: av }); await gravarPerfil(); ok.textContent = "Avatar salvo."; };
+salvar.onclick = async () => {
+  try { avSalvo = JSON.parse(JSON.stringify(av)); await updateDoc(doc(db, "users", me.uid), { avatar: avSalvo }); await gravarPerfil(); ok.textContent = "Avatar salvo. Ele só muda se você salvar de novo."; }
+  catch (e) { ok.textContent = "Erro ao salvar: " + e.message; }
+};
 desenhar();
 
-// ---------- Elementos de avatar na cena ----------
-function criarAv(n) {
-  const el = document.createElement("div"); el.className = "av";
+// ---------- Avatares na cena ----------
+function criarAv(n, meu) {
+  const el = document.createElement("div"); el.className = "av" + (meu ? " eu" : "");
   el.innerHTML = '<div class="sombra"></div><div class="cam"></div><div class="tag"></div><div class="balao"></div>';
   el.querySelector(".tag").textContent = n; gente.append(el); return el;
 }
-function pintar(el, lista, st, key) { if (el._k === key + st) return; el._k = key + st; el.querySelector(".cam").innerHTML = lista.map(r => `<img src="${urlDe(r, st)}" alt="">`).join(""); }
+function pintar(el, lista, st, key) { if (el._k === key + st) return; el._k = key + st; el.querySelector(".cam").innerHTML = `<div class="resp">${lista.map(r => `<img src="${urlDe(r, st)}" alt="">`).join("")}</div>`; }
 function posicionar(el, x, y, flip, bob = 0) { const e = .55 + .6 * y; el.style.left = x * 100 + "%"; el.style.top = y * 100 + "%"; el.style.zIndex = Math.round(y * 1000); el.querySelector(".cam").style.transform = `scale(${flip * e},${e}) translateY(${bob}%)`; }
+function notificar(texto, classe = "sis") { const f = document.createElement("div"); f.className = "fmsg " + classe; f.textContent = texto; feed.append(f); while (feed.children.length > 5) feed.firstChild.remove(); setTimeout(() => f.remove(), 8000); }
 function falar(el, quem, texto) {
   const b = el.querySelector(".balao"); b.textContent = texto; b.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => b.classList.remove("on"), 6000);
   const f = document.createElement("div"); f.className = "fmsg"; f.innerHTML = "<b></b> <span></span>";
   f.firstChild.textContent = quem + ":"; f.lastChild.textContent = texto; feed.append(f);
   while (feed.children.length > 5) feed.firstChild.remove(); setTimeout(() => f.remove(), 8000);
 }
-const eu = criarAv(meuNome);
+const eu = criarAv(meuNome, true);
 
-// ---------- Sala ----------
+// ---------- Tamanho da cena, câmera e tela cheia ----------
+let cw = 0, camOn = false, camX = null, editando = false;
+function ajustar() {
+  const W = palco.clientWidth, H = palco.clientHeight; if (!W || !H) return;
+  let w = Math.min(W, H * 16 / 9), h = w * 9 / 16;
+  camOn = !editando && h < H * .7;          // tela estreita (celular em pé): zoom e a câmera segue o avatar
+  if (camOn) { h = H; w = H * 16 / 9; } else camX = null;
+  cena.style.width = w + "px"; cena.style.height = h + "px"; cw = w;
+}
+new ResizeObserver(ajustar).observe(palco); addEventListener("orientationchange", () => setTimeout(ajustar, 250));
+const alvoTela = document.getElementById("jogo");
+const emTela = () => !!(document.fullscreenElement || document.webkitFullscreenElement || document.body.classList.contains("imersivo"));
+async function alternarTela() {
+  if (emTela()) { document.body.classList.remove("imersivo"); try { await (document.exitFullscreen?.() || document.webkitExitFullscreen?.()); } catch {} }
+  else { try { if (alvoTela.requestFullscreen) await alvoTela.requestFullscreen(); else if (alvoTela.webkitRequestFullscreen) alvoTela.webkitRequestFullscreen(); else document.body.classList.add("imersivo"); }
+         catch { document.body.classList.add("imersivo"); } }   // iPhone e afins: modo imersivo (esconde a barra)
+  atualizarTela();
+}
+function atualizarTela() { const c = emTela(); btTela.textContent = c ? "Sair da tela cheia" : "Tela cheia"; btFora.hidden = !document.body.classList.contains("imersivo"); setTimeout(ajustar, 150); }
+btTela.onclick = btFora.onclick = alternarTela; document.addEventListener("fullscreenchange", atualizarTela); document.addEventListener("webkitfullscreenchange", atualizarTela);
+
+// ---------- Sala, senha e presença ----------
 const dentro = (pt, a) => { if (a.length < 3) return true; let r = false;
   for (let i = 0, j = a.length - 1; i < a.length; j = i++)
     if ((a[i].y > pt.y) !== (a[j].y > pt.y) && pt.x < (a[j].x - a[i].x) * (pt.y - a[i].y) / (a[j].y - a[i].y) + a[i].x) r = !r;
   return r; };
 const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * .56), perto = (l, f, r) => (l || []).find(q => dist(q, f) < r);
 let S = null, p = { x: .5, y: .8, tx: .5, ty: .8 }, st = "parado", flip = 1, sentando = false, quer = false, forcado = false, livre = 0;
-let editando = false, outros = {}, todos = {}, ultPub = 0, meuMsg = { msg: "", msgTs: 0 };
+let micStream = null, mudo = false, peers = {}, pend = {}, cadeia = Promise.resolve(), ac = null;
+let outros = {}, todos = {}, ultPub = 0, meuMsg = { msg: "", msgTs: 0 }, pcPerto = null;
 const ed = editorObjetos({ cena, cont: obj, lista: [], catalogo: objs, aoMudar: () => {} });
+const nomeSala = id => salas.find(x => x.id === id)?.nome || "—";
 
 function publicar(forcar) {
   const t = Date.now(); if (!S || (!forcar && t - ultPub < 300)) return; ultPub = t;
-  setDoc(doc(db, "presenca", me.uid), { sala: S.id, x: p.x, y: p.y, st, flip, nome: meuNome, ts: t, ...meuMsg }).catch(() => {});
+  setDoc(doc(db, "presenca", me.uid), { sala: S.id, x: p.x, y: p.y, st, flip, nome: meuNome, ts: t, voz: !!micStream, ...meuMsg }).catch(() => {});
 }
-function ouvir() { Object.values(outros).forEach(o => o.el?.remove()); outros = {}; }
-const nomeSala = id => salas.find(x => x.id === id)?.nome || "—";
+function entrar(id) {
+  const s = salas.find(x => x.id === id); if (!s) return;
+  S = s; if (editando) sairEdicao(false);
+  fundo.src = S.url; S.objetos ||= []; ed.usar(S.objetos); btOrg.hidden = S.dono !== me.uid; pcPerto = null; acessar.hidden = true;
+  const a = S.area || [], c = a.length ? { x: a.reduce((t, q) => t + q.x, 0) / a.length, y: a.reduce((t, q) => t + q.y, 0) / a.length } : { x: .5, y: .8 };
+  if (!dentro(c, a)) Object.assign(c, a[0]);
+  Object.assign(p, { x: c.x, y: c.y, tx: c.x, ty: c.y }); sentando = quer = forcado = false; livre = performance.now() + 1500; camX = null;
+  Object.values(outros).forEach(o => o.el?.remove()); outros = {}; Object.keys(peers).forEach(fechar); eu._k = "";
+  titulo.textContent = S.nome; titulo.classList.remove("on"); void titulo.offsetWidth; titulo.classList.add("on");
+  publicar(true);
+}
+let desb = new Set(JSON.parse(sessionStorage.getItem("desb") || "[]")), perguntando = false;
+const precisaSenha = s => s.senhaHash && s.dono !== me.uid && me.role !== "admin" && !desb.has(s.id);
+function pedirSenha(s) {
+  return new Promise(res => {
+    pwTit.textContent = "Sala protegida: " + s.nome; pwIn.value = ""; pwMsg.textContent = ""; pw.hidden = false; pwIn.focus();
+    const fim = r => { pw.hidden = true; pwForm.onsubmit = null; pwCancel.onclick = null; res(r); };
+    pwForm.onsubmit = async e => { e.preventDefault();
+      if (await hashSenha(s.senhaSal, pwIn.value) === s.senhaHash) { desb.add(s.id); sessionStorage.setItem("desb", JSON.stringify([...desb])); fim(true); }
+      else { pwMsg.textContent = "Senha incorreta."; pwIn.select(); } };
+    pwCancel.onclick = () => fim(false);
+  });
+}
+async function irPara(id) {
+  const s = salas.find(x => x.id === id); if (!s || perguntando || (S && s.id === S.id)) { if (S) sala.value = S.id; return; }
+  if (precisaSenha(s)) { perguntando = true; const okk = await pedirSenha(s); perguntando = false; if (!okk) { if (S) sala.value = S.id; return; } }
+  sala.value = s.id; entrar(s.id);
+}
+const rotulo = s => esc(s.nome) + (s.dono === me.uid ? " (minha sala)" : s.donoNome ? " (sala de " + esc(s.donoNome) + ")" : "") + (s.senhaHash && s.dono !== me.uid ? " · com senha" : "");
+sala.innerHTML = salas.map(s => `<option value="${s.id}">${rotulo(s)}</option>`).join("") || "<option>Nenhuma sala disponível</option>";
+sala.onchange = () => irPara(sala.value);
+const inicial = salas.find(s => s.dono === me.uid) || salas.find(s => !precisaSenha(s));
+if (inicial) { sala.value = inicial.id; entrar(inicial.id); } else if (salas.length) { sala.selectedIndex = -1; irPara(salas[0].id); }
+
 function desenharOnline() {
   const agora = Date.now(), vivos = Object.entries(todos).filter(([, d]) => agora - d.ts < 25000).sort(([a], [b]) => (b === me.uid) - (a === me.uid));
   online.innerHTML = vivos.map(([id, d]) => `<button class="ou" data-id="${id}" data-sala="${esc(d.sala)}" title="${esc(d.nome)} · ${esc(nomeSala(d.sala))}">${foto(perfis[id]?.avatar, d.nome)}<span class="luz"></span></button>`).join("");
 }
-online.onclick = e => { const b = e.target.closest(".ou"); if (!b || b.dataset.id === me.uid) return;
-  const s = salas.find(x => x.id === b.dataset.sala); if (s) { sala.value = s.id; entrar(s.id); } };
-setInterval(desenharOnline, 5000);
+online.onclick = e => { const b = e.target.closest(".ou"); if (b && b.dataset.id !== me.uid) irPara(b.dataset.sala); };
+setInterval(desenharOnline, 5000); setInterval(() => publicar(true), 8000);
 onSnapshot(collection(db, "presenca"), snap => {
   snap.docChanges().forEach(ch => {
     const id = ch.doc.id;
@@ -144,34 +212,23 @@ onSnapshot(collection(db, "presenca"), snap => {
   });
   desenharOnline();
 }, () => {});
-function entrar(id) {
-  const s = salas.find(x => x.id === id); if (!s) return;
-  S = s; if (editando) sairEdicao(false);
-  fundo.src = S.url; S.objetos ||= []; ed.usar(S.objetos); btOrg.hidden = S.dono !== me.uid;
-  const a = S.area || [], c = a.length ? { x: a.reduce((t, q) => t + q.x, 0) / a.length, y: a.reduce((t, q) => t + q.y, 0) / a.length } : { x: .5, y: .8 };
-  if (!dentro(c, a)) Object.assign(c, a[0]);
-  Object.assign(p, { x: c.x, y: c.y, tx: c.x, ty: c.y }); sentando = quer = forcado = false; livre = performance.now() + 1500;
-  eu._k = ""; ouvir(); publicar(true);
-}
-sala.innerHTML = salas.map(s => `<option value="${s.id}">${esc(s.nome)}${s.dono === me.uid ? " (minha sala)" : s.donoNome ? " (sala de " + esc(s.donoNome) + ")" : ""}</option>`).join("") || "<option>Nenhuma sala disponível</option>";
-sala.onchange = () => entrar(sala.value); sala.onchange();
-setInterval(() => publicar(true), 8000);
-addEventListener("beforeunload", () => { try { deleteDoc(doc(db, "presenca", me.uid)); } catch {} });
+addEventListener("beforeunload", () => { try { deleteDoc(doc(db, "presenca", me.uid)); } catch {} Object.keys(peers).forEach(fechar); });
 
 cena.onclick = e => {
-  if (!S || editando || e.target.closest(".ob,.barra-obj")) return;
+  if (!S || editando || e.target.closest(".ob,.barra-obj,#acessar")) return;
   const r = cena.getBoundingClientRect(), f = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
   const s = perto(S.sentar, f, .05), d = perto(S.portas, f, .05), alvo = s || d || (dentro(f, S.area || []) ? f : null);
-  if (alvo) { p.tx = alvo.x; p.ty = alvo.y; sentando = false; quer = !!s; forcado = !!(s || d); }
+  if (alvo) { p.tx = alvo.x; p.ty = alvo.y; sentando = false; quer = !!s; forcado = !!(s || d);
+    const rp2 = document.createElement("div"); rp2.className = "rip"; rp2.style.left = alvo.x * 100 + "%"; rp2.style.top = alvo.y * 100 + "%"; cena.append(rp2); setTimeout(() => rp2.remove(), 650); }
 };
 
-// ---------- Organizar sala (usuário dono) ----------
-paleta.innerHTML = Object.values(objs).map(o => `<button data-o="${o.id}" title="${esc(o.nome)}"><img src="${srcObj(o, "frente")}" alt="${esc(o.nome)}"></button>`).join("") || '<small class="msgx">Nenhum objeto disponível ainda.</small>';
+// ---------- Organizar sala (dono) ----------
+paleta.innerHTML = Object.values(objs).map(o => `<button data-o="${o.id}" title="${esc(o.nome)}${o.tipo === "decorativo" ? " (decorativo)" : o.tipo === "eletronico" ? " (eletrônico)" : ""}"><img src="${srcObj(o, "frente")}" alt="${esc(o.nome)}"></button>`).join("") || '<small class="msgx">Nenhum objeto disponível ainda.</small>';
 paleta.onclick = e => { const b = e.target.closest("[data-o]"); if (b) ed.adicionar(b.dataset.o); };
-btOrg.onclick = () => { if (editando) return sairEdicao(true); editando = true; ed.setAtivo(true); gobj.hidden = false; gav.hidden = true; chatf.hidden = true; };
+btOrg.onclick = () => { if (editando) return sairEdicao(true); editando = true; ed.setAtivo(true); gobj.hidden = false; gav.hidden = true; chatf.hidden = true; ajustar(); };
 salvarSala.onclick = () => sairEdicao(true);
 async function sairEdicao(salvarAgora) {
-  editando = false; ed.setAtivo(false); gobj.hidden = true; chatf.hidden = false;
+  editando = false; ed.setAtivo(false); gobj.hidden = true; chatf.hidden = false; ajustar();
   if (salvarAgora) try { await updateDoc(doc(db, "cenarios", S.id), { objetos: S.objetos }); } catch (e) { alert("Não foi possível salvar: " + e.message); }
 }
 
@@ -181,19 +238,25 @@ chatf.onsubmit = e => {
   chatin.value = ""; meuMsg = { msg: t.slice(0, 140), msgTs: Date.now() }; falar(eu, "Você", meuMsg.msg); publicar(true);
 };
 
-// ---------- Computador ----------
-let msgs = [];
-btPc.onclick = async () => { pc.hidden = false; perfis = { ...perfis, ...Object.fromEntries((await seguro("perfis")).map(x => [x.id, x])) }; listarMsgs();
-  dest.innerHTML = Object.entries(perfis).filter(([id]) => id !== me.uid).map(([id, x]) => `<option value="${id}">${esc(x.nome)}</option>`).join("") || "<option value=''>Nenhum outro usuário cadastrado ainda</option>"; };
+// ---------- Computador (objeto na sala) ----------
+let msgs = [], primeira = true;
+function abrirPc() { pc.hidden = false; (async () => {
+  perfis = { ...perfis, ...Object.fromEntries((await seguro("perfis")).map(x => [x.id, x])) }; listarMsgs();
+  dest.innerHTML = Object.entries(perfis).filter(([id]) => id !== me.uid).map(([id, x]) => `<option value="${id}">${esc(x.nome)}</option>`).join("") || "<option value=''>Nenhum outro usuário cadastrado ainda</option>";
+  const minhas = salas.filter(s => s.dono === me.uid); abaSala.hidden = !minhas.length;
+  selSala.innerHTML = minhas.map(s => `<option value="${s.id}">${esc(s.nome)}${s.senhaHash ? " (com senha)" : " (sem senha)"}</option>`).join(""); })(); }
+acessar.onclick = e => { e.stopPropagation(); abrirPc(); };
 pcx.onclick = () => pc.hidden = true;
 document.querySelectorAll("[data-aba]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-aba]").forEach(x => x.className = "bt " + (x === b ? "on" : "sec"));
-  aMsgs.hidden = b.dataset.aba !== "msgs"; aEnv.hidden = b.dataset.aba !== "env"; });
+  aMsgs.hidden = b.dataset.aba !== "msgs"; aEnv.hidden = b.dataset.aba !== "env"; aSala.hidden = b.dataset.aba !== "sala"; });
 function listarMsgs() {
   aMsgs.innerHTML = msgs.map(m => `<div class="msg">${foto(perfis[m.de]?.avatar, m.deNome)}<div><b>${esc(m.deNome)}</b><small>${new Date(m.ts).toLocaleString("pt-BR")}</small><p>${esc(m.texto)}</p></div><button class="bt del" data-x="${m.id}">Excluir</button></div>`).join("") || '<p class="vazio">Nenhuma mensagem.</p>';
 }
 aMsgs.onclick = e => { const id = e.target.dataset.x; if (id) deleteDoc(doc(db, "mensagens", id)); };
 onSnapshot(query(collection(db, "mensagens"), where("para", "==", me.uid)), snap => {
+  if (!primeira) snap.docChanges().filter(c => c.type === "added").forEach(c => notificar(`Nova mensagem de ${c.doc.data().deNome}. Acesse um computador para ler.`));
+  primeira = false;
   msgs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.ts - a.ts);
   badge.textContent = msgs.length; badge.hidden = !msgs.length; if (!pc.hidden) listarMsgs(); }, () => {});
 enviar.onclick = async () => {
@@ -202,6 +265,71 @@ enviar.onclick = async () => {
   try { await addDoc(collection(db, "mensagens"), { para: dest.value, de: me.uid, deNome: meuNome, texto: txt.value.trim().slice(0, 500), ts: Date.now() }); txt.value = ""; envok.textContent = "Mensagem enviada."; }
   catch (e) { envok.textContent = "Erro: " + e.message; }
 };
+async function gravarSenha(remover) {
+  const s = salas.find(x => x.id === selSala.value); if (!s) return;
+  try {
+    if (remover) { await updateDoc(doc(db, "cenarios", s.id), { senhaHash: null, senhaSal: null }); s.senhaHash = s.senhaSal = null; senhaOk.textContent = "Senha removida: a sala está livre."; }
+    else { const v = novaSenha.value; if (v.length < 4) { senhaOk.textContent = "Use pelo menos 4 caracteres."; return; }
+      const sal = (crypto.randomUUID?.() || String(Math.random())).slice(0, 18), h = await hashSenha(sal, v);
+      await updateDoc(doc(db, "cenarios", s.id), { senhaHash: h, senhaSal: sal }); s.senhaHash = h; s.senhaSal = sal; novaSenha.value = ""; senhaOk.textContent = "Senha da sala alterada."; }
+    sala.innerHTML = salas.map(x => `<option value="${x.id}">${rotulo(x)}</option>`).join(""); sala.value = S.id;
+  } catch (e) { senhaOk.textContent = "Erro: " + e.message; }
+}
+salvarSenha.onclick = () => gravarSenha(false); tirarSenha.onclick = () => gravarSenha(true);
+
+// ---------- Voz (WebRTC, por proximidade) ----------
+const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] }; // para redes difíceis, acrescente um servidor TURN aqui
+const sinal = (para, tipo, dados) => addDoc(collection(db, "voz"), { de: me.uid, para, tipo, dados, ts: Date.now() }).catch(() => {});
+function monitorar(stream, el) {
+  if (!el || !stream) return; try { ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    const an = ac.createAnalyser(); an.fftSize = 256; ac.createMediaStreamSource(stream).connect(an); const b = new Uint8Array(an.frequencyBinCount);
+    const t = setInterval(() => { if (!el.isConnected) return clearInterval(t); an.getByteFrequencyData(b); el.classList.toggle("fala", b.reduce((x, y) => x + y, 0) / b.length > 14); }, 150); } catch {}
+}
+function novoPeer(id) {
+  const pc_ = new RTCPeerConnection(ICE), audio = new Audio(); audio.autoplay = true; audio.playsInline = true;
+  const o = peers[id] = { pc: pc_, audio, fila: pend[id] || [] }; delete pend[id];
+  micStream.getTracks().forEach(t => pc_.addTrack(t, micStream));
+  pc_.ontrack = e => { audio.srcObject = e.streams[0]; audio.play().catch(() => {}); monitorar(e.streams[0], outros[id]?.el); };
+  pc_.onicecandidate = e => e.candidate && sinal(id, "ice", JSON.stringify(e.candidate));
+  pc_.onconnectionstatechange = () => { if (["failed", "closed"].includes(pc_.connectionState) && peers[id] === o) fechar(id); };
+  return o;
+}
+function fechar(id) { const o = peers[id]; if (!o) return; delete peers[id]; try { o.pc.close(); } catch {} o.audio.srcObject = null; }
+async function chamar(id) { const o = novoPeer(id), of = await o.pc.createOffer(); await o.pc.setLocalDescription(of); sinal(id, "offer", JSON.stringify(of)); }
+const drenar = async o => { for (const c of o.fila.splice(0)) await o.pc.addIceCandidate(c).catch(() => {}); };
+async function receber(m) {
+  if (!micStream) return; const id = m.de;
+  if (m.tipo === "offer") { fechar(id); const o = novoPeer(id); await o.pc.setRemoteDescription(JSON.parse(m.dados)); await drenar(o); const an = await o.pc.createAnswer(); await o.pc.setLocalDescription(an); sinal(id, "answer", JSON.stringify(an)); }
+  else if (m.tipo === "answer") { const o = peers[id]; if (o && o.pc.signalingState === "have-local-offer") { await o.pc.setRemoteDescription(JSON.parse(m.dados)); await drenar(o); } }
+  else if (m.tipo === "ice") { const c = JSON.parse(m.dados), o = peers[id]; if (o?.pc.remoteDescription) o.pc.addIceCandidate(c).catch(() => {}); else (o ? o.fila : (pend[id] ||= [])).push(c); }
+}
+onSnapshot(query(collection(db, "voz"), where("para", "==", me.uid)), snap => {
+  snap.docChanges().filter(c => c.type === "added").map(c => ({ ref: c.doc.id, ...c.doc.data() })).sort((a, b) => a.ts - b.ts).forEach(m => {
+    deleteDoc(doc(db, "voz", m.ref)).catch(() => {}); if (Date.now() - m.ts < 30000) cadeia = cadeia.then(() => receber(m)).catch(() => {}); });
+}, () => {});
+function gerirVoz() {
+  if (!micStream || !S) return; const agora = Date.now();
+  for (const [id, d] of Object.entries(todos)) {
+    if (id === me.uid) continue;
+    const aqui = d.sala === S.id && agora - d.ts < 25000 && d.voz, dd = dist(p, d), o = peers[id];
+    if (aqui && dd < RV && !o && me.uid < id) chamar(id);      // o menor uid inicia a ligação
+    if (o && (!aqui || dd > RV + .07)) fechar(id);
+    if (o) o.audio.volume = Math.max(.15, Math.min(1, 1 - (dd - .08) / (RV - .08)));
+  }
+  Object.keys(peers).forEach(id => { if (!todos[id]) fechar(id); });
+}
+setInterval(gerirVoz, 800);
+btVoz.onclick = async () => {
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; mudo = false; Object.keys(peers).forEach(fechar); eu.classList.remove("fala");
+    btVoz.classList.remove("on"); btVoz.textContent = "Voz"; btMudo.hidden = true; publicar(true); return; }
+  if (!navigator.mediaDevices?.getUserMedia) { notificar("Seu navegador não permite usar o microfone aqui (precisa de HTTPS)."); return; }
+  try { micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch { notificar("Não consegui acessar o microfone. Permita o acesso nas configurações do navegador."); return; }
+  mudo = false; monitorar(micStream, eu); btVoz.classList.add("on"); btVoz.textContent = "Voz ligada"; btMudo.hidden = false; btMudo.textContent = "Mutar"; btMudo.classList.remove("mudo");
+  notificar("Voz ligada: quem estiver perto de você e com a voz ligada vai te ouvir."); publicar(true);
+};
+btMudo.onclick = () => { mudo = !mudo; micStream?.getAudioTracks().forEach(t => t.enabled = !mudo); btMudo.textContent = mudo ? "Ativar microfone" : "Mutar"; btMudo.classList.toggle("mudo", mudo); };
+window.__voz = () => Object.fromEntries(Object.entries(peers).map(([id, o]) => [id, { estado: o.pc.connectionState, faixas: o.audio.srcObject?.getAudioTracks().length || 0 }]));
 
 // ---------- Loop principal ----------
 (function loop() {
@@ -213,10 +341,18 @@ enviar.onclick = async () => {
       else { p.tx = p.x; p.ty = p.y; }
     } else if (quer) { sentando = true; quer = false; novo = "sentar"; }
     const porta = perto(S.portas, p, .03);
-    if (porta && performance.now() > livre && !sentando) entrar(porta.destino);
+    if (porta && performance.now() > livre && !sentando && !perguntando) { livre = performance.now() + 2500; irPara(porta.destino); }
     if (novo !== st) { st = novo; publicar(true); } else if (mexeu) publicar();
-    const corpo = layersDe(av)[0], bob = st === "andar" && !corpo?.anims?.andar ? Math.sin(Date.now() / 90) * 2 : 0;
-    pintar(eu, layersDe(av), st, JSON.stringify(av)); posicionar(eu, p.x, p.y, flip, bob);
+    const corpo = layersDe(avSalvo)[0], bob = st === "andar" && !corpo?.anims?.andar ? Math.sin(Date.now() / 90) * 2 : 0;
+    pintar(eu, layersDe(avSalvo), st, JSON.stringify(avSalvo)); posicionar(eu, p.x, p.y, flip, bob);
+
+    // câmera (telas estreitas) e botão "Acessar" ao chegar perto de um computador
+    const W = palco.clientWidth; let tx = (W - cw) / 2;
+    if (camOn) { const alvo = Math.min(0, Math.max(W - cw, W / 2 - p.x * cw)); camX = camX === null ? alvo : camX + (alvo - camX) * .12; tx = camX; }
+    cena.style.transform = `translate(${tx}px,-50%)`;
+    let melhor = null, md = .14;
+    if (!editando) (S.objetos || []).forEach(o => { if (!ehPC(objs[o.ref])) return; const dd = dist(p, o); if (dd < md) { md = dd; melhor = o; } });
+    if (melhor !== pcPerto) { pcPerto = melhor; acessar.hidden = !melhor; if (melhor) { acessar.style.left = melhor.x * 100 + "%"; acessar.style.top = (melhor.y - .22) * 100 + "%"; acessar.style.zIndex = 99996; } }
 
     const agora = Date.now(); let alguem = false;
     for (const [id, d2] of Object.entries(todos)) {

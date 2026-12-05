@@ -5,7 +5,8 @@
 <section class="card"><h2>Usuários</h2>
 <form id="fu"><input name="nome" placeholder="Nome" required><input name="email" type="email" placeholder="E-mail" required>
 <input name="senha" type="password" minlength="6" placeholder="Senha (mín. 6)" required>
-<select name="role"><option value="user">Usuário</option><option value="admin">Administrador</option></select><button>Cadastrar usuário</button></form>
+<select name="role"><option value="user">Usuário</option><option value="admin">Administrador</option></select>
+<select name="modelo" id="umodelo" title="Cria uma sala pessoal para o usuário, copiando esta sala modelo"></select><input name="senhasala" type="password" placeholder="Senha da sala (opcional)"><button>Cadastrar usuário</button></form>
 <div id="lu"></div></section>
 
 <section class="card"><h2>Corpos</h2>
@@ -34,11 +35,12 @@
 <label class="arq">Direita<input type="file" name="direita" accept="image/png,image/jpeg,image/webp,image/gif"></label>
 <label class="arq">Costas<input type="file" name="costas" accept="image/png,image/jpeg,image/webp,image/gif"></label>
 <label class="arq">Esquerda<input type="file" name="esquerda" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+<select name="tipo"><option value="movel">Móvel / estrutura</option><option value="decorativo">Decorativo (pode ficar em cima de outros)</option><option value="eletronico">Eletrônico / computador (mostra "Acessar")</option></select>
 <select name="substituir" id="osub"></select><button>Salvar objeto</button></form>
 <small>Envie o mesmo objeto em vários ângulos de uma vez: eles mantêm a mesma proporção. Ao montar a sala, você escolhe o ângulo. Para trocar os ângulos de um objeto, use "Substituir" e envie todos de novo.</small><div id="lo"></div></section>
 
 <section class="card"><h2>Cenários / salas</h2>
-<form id="fc"><input name="nome" placeholder="Nome da sala" required><input name="arq" type="file" accept="image/*" required><button>Enviar cenário</button></form>
+<form id="fc"><input name="nome" placeholder="Nome da sala" required><input name="arq" type="file" accept="image/*" required><select name="dono" id="cdono"></select><input name="senha" type="password" placeholder="Senha (opcional)"><button>Enviar cenário</button></form>
 <small>Depois: "Editar sala" (área, objetos, portas, sentar) e, no seletor, designe a sala a um usuário (sala pessoal) ou deixe Pública.</small><div id="lc"></div></section>
 </main><p class="erro" id="m" style="position:fixed;bottom:0;left:0;right:0;margin:0;padding:8px 16px;background:#fde8e8"></p>
 <script>
@@ -46,13 +48,14 @@ addEventListener("error",e=>{const m=document.getElementById("m");m.textContent=
 addEventListener("unhandledrejection",e=>{document.getElementById("m").textContent="Erro: "+(e.reason&&e.reason.message||e.reason)});
 </script>
 <script type="module">
-import { db, guard, list, upload, normalizar, normalizarGrupo, createUser, doc, setDoc, addDoc, deleteDoc, collection, updateDoc } from "./js/firebase.js";
+import { db, guard, list, upload, normalizar, normalizarGrupo, hashSenha, novoId, createUser, doc, setDoc, addDoc, deleteDoc, collection, updateDoc } from "./js/firebase.js";
 await guard(true);
 const msg = t => m.textContent = t || "";
 async function run(fn) { msg(); try { await fn(); await render(); } catch (e) { msg(e.message); } }
 const row = (col, x, thumb, txt, extra = "") => `<div class="row">${thumb ? `<img src="${thumb}" alt="">` : ""}<span>${txt}</span>${extra}
 <button class="sec" data-t="${col}/${x.id}" style="color:var(--ink)">${x.ativo === false ? "Ativar" : "Desativar"}</button><button class="del" data-d="${col}/${x.id}">Excluir</button></div>`;
-const dados = { users: [], corpos: [], roupas: [], objetos: [], perfis: [] };
+const dados = { users: [], corpos: [], roupas: [], objetos: [], perfis: [] }, TIPOS = { movel: "móvel", decorativo: "decorativo", eletronico: "eletrônico" };
+let modelos = [];
 const movs = x => " · mov: " + (Object.keys(x.anims || {}).join(", ") || "nenhum");
 async function render() {
   for (const k of Object.keys(dados)) dados[k] = await list(k);
@@ -65,15 +68,24 @@ async function render() {
     const info = ks.length ? ks.map(k => nm(k) + (Object.keys(r.variantes[k].anims || {}).length ? " (" + Object.keys(r.variantes[k].anims).join("/") + ")" : "")).join(", ") : `${r.sexo || "todos"}/${r.tipo || "todos"}${movs(r)}`;
     return row("roupas", r, ks.length ? "" : r.url, `${r.nome} · ${r.categoria} · ${info}`, mini); }).join("");
   ralvo.innerHTML = '<option value="">Nova roupa</option>' + dados.roupas.map(x => `<option value="${x.id}">Completar: ${x.nome}</option>`).join("");
-  lo.innerHTML = dados.objetos.map(o => row("objetos", o, "", `${o.nome} · ângulos: ${Object.keys(o.angulos || { frente: 1 }).join(", ")}`,
+  lo.innerHTML = dados.objetos.map(o => row("objetos", o, "", `${o.nome} · ${TIPOS[o.tipo || "movel"]} · ângulos: ${Object.keys(o.angulos || { frente: 1 }).join(", ")}`,
     `<span class="mini">${Object.entries(o.angulos || { frente: o.url }).map(([a, u]) => `<img src="${u}" title="${a}" alt="${a}">`).join("")}</span>`)).join("");
   osub.innerHTML = '<option value="">Novo objeto</option>' + dados.objetos.map(x => `<option value="${x.id}">Substituir: ${x.nome}</option>`).join("");
-  lc.innerHTML = cen.map(c => row("cenarios", c, c.url, `${c.nome} · ${c.donoNome ? "sala de " + c.donoNome : "pública"}`,
-    `<a href="editor-sala.html?id=${c.id}">Editar sala</a><select data-dono="${c.id}"><option value="">Pública</option>${dados.users.map(u => `<option value="${u.id}"${c.dono === u.id ? " selected" : ""}>${u.nome}</option>`).join("")}</select>`)).join("");
+  modelos = cen;
+  lc.innerHTML = cen.map(c => row("cenarios", c, c.url, `${c.nome} · ${c.donoNome ? "sala de " + c.donoNome : "pública"}${c.senhaHash ? " · com senha" : ""}`,
+    `<a href="editor-sala.html?id=${c.id}">Editar sala</a><select data-dono="${c.id}"><option value="">Pública</option>${dados.users.map(u => `<option value="${u.id}"${c.dono === u.id ? " selected" : ""}>${u.nome}</option>`).join("")}</select>
+     <input type="password" data-sp="${c.id}" placeholder="senha" style="width:100px"><button class="sec" style="color:var(--ink)" data-setp="${c.id}">Definir senha</button>${c.senhaHash ? `<button class="sec" style="color:var(--ink)" data-rmp="${c.id}">Tirar senha</button>` : ""}`)).join("");
+  umodelo.innerHTML = '<option value="">Sem sala pessoal</option>' + cen.map(c => `<option value="${c.id}">Sala pessoal a partir de: ${c.nome}</option>`).join("");
+  cdono.innerHTML = '<option value="">Sala pública</option>' + dados.users.map(u => `<option value="${u.id}">Dono: ${u.nome}</option>`).join("");
   mitem.innerHTML = dados[mcol.value].map(x => `<option value="${x.id}">${x.nome}</option>`).join("");
 }
 mcol.onchange = () => { mitem.innerHTML = dados[mcol.value].map(x => `<option value="${x.id}">${x.nome}</option>`).join(""); mvar.hidden = mcol.value !== "roupas"; };
-fu.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(fu)); run(async () => { await createUser(d.email, d.senha, d.nome, d.role); fu.reset(); }); };
+fu.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(fu)); run(async () => {
+    const uid = await createUser(d.email, d.senha, d.nome, d.role), t = d.modelo && modelos.find(x => x.id === d.modelo);
+    if (t) { const sala = { nome: "Sala de " + d.nome, url: t.url, area: t.area || [], portas: t.portas || [], sentar: t.sentar || [], objetos: (t.objetos || []).map(o => ({ ...o, id: novoId() })), dono: uid, donoNome: d.nome, ativo: true };
+      if (d.senhasala) { sala.senhaSal = novoId().slice(0, 18); sala.senhaHash = await hashSenha(sala.senhaSal, d.senhasala); }
+      await addDoc(collection(db, "cenarios"), sala); }
+    fu.reset(); }); };
 const envia = (form, col, campos) => form.onsubmit = e => { e.preventDefault(); const d = new FormData(form);
   run(async () => { const url = await upload(await normalizar(d.get("arq"))); const o = { url, ativo: true }; campos.forEach(k => o[k] = d.get(k)); await addDoc(collection(db, col), o); form.reset(); }); };
 envia(fb, "corpos", ["nome", "sexo", "tipo"]);
@@ -87,7 +99,10 @@ fr.onsubmit = e => { e.preventDefault(); const d = new FormData(fr);
     if (alvo) { const up = {}; ks.forEach(k => up[`variantes.${k}.url`] = urls[k]); if (d.get("nome").trim()) up.nome = d.get("nome").trim(); await updateDoc(doc(db, "roupas", alvo), up); }
     else { const variantes = {}; ks.forEach(k => variantes[k] = { url: urls[k] }); await addDoc(collection(db, "roupas"), { nome: d.get("nome").trim(), categoria: d.get("categoria"), variantes, ativo: true }); }
     fr.reset(); }); };
-fc.onsubmit = e => { e.preventDefault(); const d = new FormData(fc); run(async () => { const url = await upload(d.get("arq")); await addDoc(collection(db, "cenarios"), { nome: d.get("nome"), url, ativo: true }); fc.reset(); }); };
+fc.onsubmit = e => { e.preventDefault(); const d = new FormData(fc); run(async () => { const url = await upload(d.get("arq")); const sala = { nome: d.get("nome"), url, ativo: true }, dono = d.get("dono");
+    if (dono) { sala.dono = dono; sala.donoNome = dados.users.find(x => x.id === dono)?.nome || null; }
+    if (d.get("senha")) { sala.senhaSal = novoId().slice(0, 18); sala.senhaHash = await hashSenha(sala.senhaSal, d.get("senha")); }
+    await addDoc(collection(db, "cenarios"), sala); fc.reset(); }); };
 fm.onsubmit = e => { e.preventDefault(); const d = new FormData(fm), col = d.get("col"), id = d.get("item"), mov = d.get("mov");
   run(async () => {
     let caminho = "anims." + mov;
@@ -98,11 +113,17 @@ fo.onsubmit = e => { e.preventDefault(); const d = new FormData(fo), nomes = ["f
   run(async () => {
     const arqs = nomes.map(n => { const f = d.get(n); return f && f.size ? f : null; }), norm = await normalizarGrupo(arqs), angulos = {};
     for (let i = 0; i < nomes.length; i++) if (norm[i]) angulos[nomes[i]] = await upload(norm[i]);
-    const dados2 = { nome: d.get("nome"), url: angulos.frente, angulos }, sub = d.get("substituir");
+    const dados2 = { nome: d.get("nome"), tipo: d.get("tipo"), url: angulos.frente, angulos }, sub = d.get("substituir");
     if (sub) await updateDoc(doc(db, "objetos", sub), dados2); else await addDoc(collection(db, "objetos"), { ...dados2, ativo: true });
     fo.reset(); }); };
 document.body.addEventListener("change", e => { const id = e.target.dataset?.dono; if (!id) return;
   const u = dados.users.find(x => x.id === e.target.value); run(() => updateDoc(doc(db, "cenarios", id), { dono: e.target.value || null, donoNome: u?.nome || null })); });
+document.body.addEventListener("click", e => {
+  const sp = e.target.dataset.setp, rm = e.target.dataset.rmp;
+  if (sp) { const v = document.querySelector(`[data-sp="${sp}"]`).value; if (v.length < 4) return msg("A senha precisa ter pelo menos 4 caracteres.");
+    run(async () => { const sal = novoId().slice(0, 18); await updateDoc(doc(db, "cenarios", sp), { senhaSal: sal, senhaHash: await hashSenha(sal, v) }); }); }
+  if (rm) run(() => updateDoc(doc(db, "cenarios", rm), { senhaSal: null, senhaHash: null }));
+});
 document.body.addEventListener("click", e => {
   const d = e.target.dataset.d, t = e.target.dataset.t;
   if (d && confirm("Excluir? (Para usuários, isto remove o acesso; apague também em Authentication, se quiser.)")) run(async () => { const [c, id] = d.split("/"); await deleteDoc(doc(db, c, id)); if (c === "users") await deleteDoc(doc(db, "perfis", id)).catch(() => {}); });

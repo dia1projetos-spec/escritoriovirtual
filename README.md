@@ -34,9 +34,16 @@ Painel admin: cadastra usuários, roupas e cenários. Sem cadastro público.
 - **Objetos com ângulos:** no painel, cadastre o objeto enviando frente (obrigatório), direita, costas e esquerda de uma vez; todos mantêm a mesma proporção. Ao montar a sala, clique no objeto para escolher o ângulo, arraste para mover ou exclua. Para trocar os ângulos, use "Substituir".
 - **Salas pessoais:** em Cenários, escolha o usuário no seletor. Só ele (e admins) vê a sala, e ele reorganiza os objetos pela área dele.
 - **Movimentos:** na seção Movimentos, envie parado/andar/sentar para corpos e roupas (PNG, JPG, GIF ou WebP).
-- **Chat:** aparece só para quem está perto; balão sobre o avatar e lista flutuante que some sozinha.
-- **Computador:** mensagens entre usuários, com foto do avatar e nome; quem recebe pode excluir.
 - **Republique `firestore.rules`** (novas coleções: perfis, presenca, mensagens, objetos).
 - **Online agora:** no topo do jogo aparece a carinha de cada usuário logado, com uma luz verde. Clique na carinha para entrar na sala em que a pessoa está.
-- **Computador:** a lista de destinatários vem dos usuários cadastrados (o admin sincroniza todos automaticamente ao abrir o painel ou o jogo).
 - Salas pessoais aparecem para todos no seletor (com "sala de Fulano"); só o dono reorganiza os objetos.
+
+## Novidades (objetos, computador, senhas, voz)
+- **Tipos de objeto** (no cadastro): *Móvel/estrutura*, *Decorativo* (pode ser colocado em cima de outros, como um vaso sobre a mesa; ao mover a mesa, o que está em cima vai junto) e *Eletrônico/computador*. Um objeto com "computador" no nome também vale como computador.
+- **Computador = objeto na sala.** Ao chegar perto aparece o botão **Acessar**; cada usuário abre o PRÓPRIO computador (mensagens recebidas, escrever, e "Minha sala" para trocar a senha da sala). Coloque um computador em cada sala (no editor de sala ou na sala modelo).
+- **Salas com senha e sala pessoal:** em *Cenários*, escolha o dono e defina a senha (ou use "Definir senha" na linha). Ao cadastrar um usuário, escolha uma *sala modelo* para criar a sala pessoal dele automaticamente (copia fundo, área, portas, pontos de sentar e objetos) e, se quiser, a senha da sala. O dono entra sem senha, o admin também.
+  - **Importante:** a senha é conferida no navegador (guardamos só um hash). Ela barra o uso normal, mas quem sabe mexer nas ferramentas do navegador consegue contornar. Para proteção total seria preciso Cloud Functions (plano pago do Firebase).
+- **Avatar:** só muda quando o usuário clica em *Salvar avatar*. "Descartar mudanças" volta ao salvo.
+- **Tela cheia e celular:** botão *Tela cheia* (no iPhone vira modo imersivo, que esconde a barra). Em tela estreita a sala dá zoom e a câmera segue o avatar.
+- **Voz:** botão *Voz* liga o microfone (WebRTC, de pessoa para pessoa). Só ouve/é ouvido quem está na mesma sala, perto, e com a voz ligada; o volume cai com a distância. *Mutar* silencia. O avatar de quem fala acende em verde. Usa servidor STUN público; em algumas redes (corporativas, 4G) pode ser necessário um servidor TURN (`ICE` em `app.html`).
+- Republique `firestore.rules` (nova coleção `voz`; o dono da sala também pode alterar a senha dela).

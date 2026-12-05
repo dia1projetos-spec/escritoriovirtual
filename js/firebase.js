@@ -53,10 +53,18 @@ export async function createUser(email, senha, nome, role) {
   await setDoc(doc(db, "users", c.user.uid), { email, nome, role, ativo: true, avatar: {} });
   await setDoc(doc(db, "perfis", c.user.uid), { nome, avatar: {} });
   await signOut(a);
+  return c.user.uid;
 }
 
 // Imagem de uma peça para um movimento (parado/andar/sentar); se não houver, usa a imagem base.
 export const urlDe = (it, mov) => it?.anims?.[mov] || it?.url;
+
+// Senha de sala: guardamos só um hash (SHA-256 com sal). A conferência é feita no navegador.
+export async function hashSenha(sal, senha) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sal + ":" + senha));
+  return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+export const novoId = () => crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36);
 
 // Força as imagens estáticas (PNG/JPG/WebP) a terem exatamente o mesmo tamanho (512x512).
 // GIF/SVG seguem como enviados (o jogo os exibe no mesmo quadro quadrado).
