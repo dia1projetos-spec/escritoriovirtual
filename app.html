@@ -1,109 +1,204 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Escritório Virtual</title><link rel="stylesheet" href="css/style.css"></head><body>
-<header><b>Escritório Virtual</b><span id="nome"></span><a id="adm" href="admin.html" hidden>Painel admin</a><button class="sec" id="sair">Sair</button></header>
-<main class="grid">
-<section class="card"><h2>Meu avatar</h2><div class="stack" id="prev"></div>
+<title>Escritório Virtual</title><link rel="stylesheet" href="css/cena.css"><link rel="stylesheet" href="css/game.css"></head>
+<body class="jogo">
+<div id="topo"><span class="logo">Escritório Virtual</span><select id="sala" aria-label="Sala"></select><span class="esp"></span>
+<span id="nome"></span><button class="bt sec" id="btAv">Avatar</button><button class="bt sec" id="btOrg" hidden>Organizar minha sala</button>
+<button class="bt" id="btPc">Computador<span id="badge" hidden></span></button><a id="adm" href="admin.html" hidden>Admin</a><button class="bt sec" id="sair">Sair</button></div>
+
+<div id="palco">
+  <div id="cena"><img id="fundo" alt=""><div id="obj"></div><div id="gente"></div><div id="vinheta"></div><div id="feed"></div></div>
+  <form id="chatf"><input id="chatin" maxlength="140" autocomplete="off" disabled placeholder="Aproxime-se de alguém para conversar"><button class="bt">Enviar</button></form>
+</div>
+
+<aside class="gaveta" id="gav" hidden><h2>Meu avatar</h2><div class="stack" id="prev"></div>
 <label>Sexo <select id="sexo"><option value="">Escolha…</option><option value="homem">Homem</option><option value="mulher">Mulher</option></select></label>
 <label>Tipo de corpo <select id="tipo"><option value="">Escolha…</option><option value="magro">Magro</option><option value="medio">Médio</option><option value="gordo">Gordo</option></select></label>
 <h3>Aparência</h3><div class="items" id="corpos"></div>
 <h3>Roupas</h3><select id="cat"></select><div class="items" id="items"></div>
-<p><button id="salvar">Salvar avatar</button> <span id="ok"></span></p></section>
-<section class="card"><h2>Sala</h2><select id="sala"></select>
-<p class="msg">Clique no chão para andar. Clique numa cadeira marcada para sentar. Portas levam a outras salas.</p>
-<div id="cena"><img id="fundo" alt=""><div id="obj"></div><div id="eu"></div></div></section>
-</main>
+<p><button class="bt" id="salvar">Salvar avatar</button> <span id="ok" class="msgx"></span></p></aside>
+
+<aside class="gaveta" id="gobj" hidden><h2>Organizar minha sala</h2>
+<p class="msgx">Clique num objeto abaixo para colocá-lo na sala. Depois arraste para mover; clique nele para trocar o ângulo ou excluir.</p>
+<div class="items" id="paleta"></div><p><button class="bt" id="salvarSala">Salvar e sair</button> <span id="okSala" class="msgx"></span></p></aside>
+
+<div class="modal" id="pc" hidden><div class="janela"><div class="barra-pc"><span>Meu computador</span><button class="bt sec" id="pcx">Fechar</button></div>
+<div class="abas"><button class="bt on" data-aba="msgs">Mensagens</button><button class="bt sec" data-aba="env">Escrever</button></div>
+<div class="corpo-pc"><div id="aMsgs"></div>
+<div id="aEnv" hidden><select id="dest"></select><textarea id="txt" maxlength="500" placeholder="Escreva sua mensagem…"></textarea><button class="bt" id="enviar">Enviar</button> <span id="envok" class="msgx"></span></div></div></div></div>
+
 <script type="module">
-import { auth, db, guard, list, signOut, doc, updateDoc, urlDe } from "./js/firebase.js";
-const ORDEM = ["calca", "camisa", "sapato", "cabelo"];
+import { auth, db, guard, list, signOut, doc, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, urlDe } from "./js/firebase.js";
+import { editorObjetos, srcObj } from "./js/objetos.js";
+const ORDEM = ["calca", "camisa", "sapato", "cabelo"], R = .2;
 const NOMES = { calca: "Calça", camisa: "Camisa", sapato: "Sapato", cabelo: "Cabelo" };
-const me = await guard();
-nome.textContent = me.nome || me.email; adm.hidden = me.role !== "admin";
-sair.onclick = async () => { await signOut(auth); location.href = "index.html"; };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const me = await guard(), meuNome = me.nome || me.email;
+nome.textContent = meuNome; adm.hidden = me.role !== "admin";
+sair.onclick = async () => { try { await deleteDoc(doc(db, "presenca", me.uid)); } catch {} await signOut(auth); location.href = "index.html"; };
 
 const corpos_ = (await list("corpos")).filter(c => c.ativo !== false);
 const roupas = (await list("roupas")).filter(r => r.ativo !== false);
-const salas = (await list("cenarios")).filter(c => c.ativo !== false);
-const objs = Object.fromEntries((await list("objetos")).map(o => [o.id, o]));
+const salas = (await list("cenarios")).filter(c => c.ativo !== false && (!c.dono || c.dono === me.uid || me.role === "admin"));
+const objs = Object.fromEntries((await list("objetos")).filter(o => o.ativo !== false).map(o => [o.id, o]));
+let perfis = Object.fromEntries((await list("perfis")).map(x => [x.id, x])), rp = false;
 let av = { ...(me.avatar || {}) }, catAtual = ORDEM[0];
-const ok1 = (v, esc) => !v || v === "todos" || v === esc;
-const serve = r => ok1(r.sexo, av.sexo) && ok1(r.tipo, av.tipo);
-const camadas = () => [corpos_.find(c => c.id === av.corpo), ...ORDEM.map(k => roupas.find(r => r.id === av[k]))].filter(Boolean);
+const layersDe = a => [corpos_.find(c => c.id === a?.corpo), ...ORDEM.map(k => roupas.find(r => r.id === a?.[k]))].filter(Boolean);
+const ok1 = (v, e) => !v || v === "todos" || v === e, serve = r => ok1(r.sexo, av.sexo) && ok1(r.tipo, av.tipo);
+const gravarPerfil = () => setDoc(doc(db, "perfis", me.uid), { nome: meuNome, avatar: av }, { merge: true }).catch(() => {});
+gravarPerfil();
 
-// ---- Editor de avatar ----
+// ---------- Avatar (gaveta) ----------
+btAv.onclick = () => { gav.hidden = !gav.hidden; gobj.hidden = true; };
 cat.innerHTML = ORDEM.map(c => `<option value="${c}">${NOMES[c]}</option>`).join("");
-cat.onchange = () => { catAtual = cat.value; draw(); };
+cat.onchange = () => { catAtual = cat.value; desenhar(); };
 sexo.onchange = tipo.onchange = () => {
   av.sexo = sexo.value || null; av.tipo = tipo.value || null;
   const c = corpos_.find(x => x.id === av.corpo);
   if (!c || c.sexo !== av.sexo || c.tipo !== av.tipo) av.corpo = null;
   ORDEM.forEach(k => { const r = roupas.find(x => x.id === av[k]); if (r && !serve(r)) av[k] = null; });
-  draw();
+  desenhar();
 };
 function botoes(el, lista, chave) {
   el.innerHTML = "";
-  lista.forEach(r => {
-    const b = document.createElement("button"); b.title = r.nome; b.className = av[chave] === r.id ? "on" : "";
-    b.innerHTML = `<img src="${r.url}" alt="${r.nome}">`;
-    b.onclick = () => { av[chave] = av[chave] === r.id ? null : r.id; draw(); };
-    el.append(b);
-  });
-  if (!lista.length) el.innerHTML = '<small class="msg">Nada disponível aqui ainda.</small>';
+  lista.forEach(r => { const b = document.createElement("button"); b.title = r.nome; b.className = av[chave] === r.id ? "on" : "";
+    b.innerHTML = `<img src="${r.url}" alt="${esc(r.nome)}">`; b.onclick = () => { av[chave] = av[chave] === r.id ? null : r.id; desenhar(); }; el.append(b); });
+  if (!lista.length) el.innerHTML = '<small class="msgx">Nada disponível aqui ainda.</small>';
 }
-function draw() {
+function desenhar() {
   sexo.value = av.sexo || ""; tipo.value = av.tipo || "";
-  prev.innerHTML = camadas().map(r => `<img src="${urlDe(r, "parado")}" alt="${r.nome}">`).join("");
-  if (!av.sexo || !av.tipo) { corpos.innerHTML = '<small class="msg">Escolha o sexo e o tipo de corpo.</small>'; items.innerHTML = ""; return; }
+  prev.innerHTML = layersDe(av).map(r => `<img src="${urlDe(r, "parado")}" alt="">`).join("");
+  if (!av.sexo || !av.tipo) { corpos.innerHTML = '<small class="msgx">Escolha o sexo e o tipo de corpo.</small>'; items.innerHTML = ""; return; }
   botoes(corpos, corpos_.filter(c => c.sexo === av.sexo && c.tipo === av.tipo), "corpo");
-  if (!av.corpo) { items.innerHTML = '<small class="msg">Escolha a aparência primeiro.</small>'; return; }
+  if (!av.corpo) { items.innerHTML = '<small class="msgx">Escolha a aparência primeiro.</small>'; return; }
   botoes(items, roupas.filter(r => r.categoria === catAtual && serve(r)), catAtual);
 }
-salvar.onclick = async () => { await updateDoc(doc(db, "users", me.uid), { avatar: av }); ok.textContent = "Avatar salvo."; };
-draw();
+salvar.onclick = async () => { await updateDoc(doc(db, "users", me.uid), { avatar: av }); await gravarPerfil(); ok.textContent = "Avatar salvo."; };
+desenhar();
 
-// ---- Sala ----
+// ---------- Elementos de avatar na cena ----------
+function criarAv(n) {
+  const el = document.createElement("div"); el.className = "av";
+  el.innerHTML = '<div class="sombra"></div><div class="cam"></div><div class="tag"></div><div class="balao"></div>';
+  el.querySelector(".tag").textContent = n; gente.append(el); return el;
+}
+function pintar(el, lista, st, key) { if (el._k === key + st) return; el._k = key + st; el.querySelector(".cam").innerHTML = lista.map(r => `<img src="${urlDe(r, st)}" alt="">`).join(""); }
+function posicionar(el, x, y, flip, bob = 0) { const e = .55 + .6 * y; el.style.left = x * 100 + "%"; el.style.top = y * 100 + "%"; el.style.zIndex = Math.round(y * 1000); el.querySelector(".cam").style.transform = `scale(${flip * e},${e}) translateY(${bob}%)`; }
+function falar(el, quem, texto) {
+  const b = el.querySelector(".balao"); b.textContent = texto; b.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => b.classList.remove("on"), 6000);
+  const f = document.createElement("div"); f.className = "fmsg"; f.innerHTML = "<b></b> <span></span>";
+  f.firstChild.textContent = quem + ":"; f.lastChild.textContent = texto; feed.append(f);
+  while (feed.children.length > 5) feed.firstChild.remove(); setTimeout(() => f.remove(), 8000);
+}
+const eu = criarAv(meuNome);
+
+// ---------- Sala ----------
 const dentro = (pt, a) => { if (a.length < 3) return true; let r = false;
   for (let i = 0, j = a.length - 1; i < a.length; j = i++)
     if ((a[i].y > pt.y) !== (a[j].y > pt.y) && pt.x < (a[j].x - a[i].x) * (pt.y - a[i].y) / (a[j].y - a[i].y) + a[i].x) r = !r;
   return r; };
-const perto = (l, f, r) => (l || []).find(q => Math.hypot(q.x - f.x, (q.y - f.y) * .56) < r);
-let S = null, p = { x: .5, y: .8, tx: .5, ty: .8 }, st = "parado", flip = 1, sentando = false, quer = false, forcado = false, ultimo = "", livre = 0;
+const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * .56), perto = (l, f, r) => (l || []).find(q => dist(q, f) < r);
+let S = null, p = { x: .5, y: .8, tx: .5, ty: .8 }, st = "parado", flip = 1, sentando = false, quer = false, forcado = false, livre = 0;
+let editando = false, outros = {}, unsub = null, ultPub = 0, meuMsg = { msg: "", msgTs: 0 };
+const ed = editorObjetos({ cena, cont: obj, lista: [], catalogo: objs, aoMudar: () => {} });
 
-function entrar(id) {
-  S = salas.find(s => s.id === id); if (!S) return;
-  fundo.src = S.url;
-  obj.innerHTML = (S.objetos || []).map(o => { const d = objs[o.ref];
-    return d ? `<img class="o" src="${d.url}" alt="" style="left:${o.x * 100}%;top:${o.y * 100}%;width:${d.w || 15}%;z-index:${Math.round(o.y * 1000)}">` : ""; }).join("");
-  const a = S.area || [], c = a.length ? { x: a.reduce((s, q) => s + q.x, 0) / a.length, y: a.reduce((s, q) => s + q.y, 0) / a.length } : { x: .5, y: .8 };
-  if (!dentro(c, a)) Object.assign(c, a[0]);
-  Object.assign(p, { x: c.x, y: c.y, tx: c.x, ty: c.y }); sentando = quer = forcado = false; livre = performance.now() + 1500; ultimo = "";
+function publicar(forcar) {
+  const t = Date.now(); if (!S || (!forcar && t - ultPub < 300)) return; ultPub = t;
+  setDoc(doc(db, "presenca", me.uid), { sala: S.id, x: p.x, y: p.y, st, flip, nome: meuNome, ts: t, ...meuMsg }).catch(() => {});
 }
-sala.innerHTML = salas.map(s => `<option value="${s.id}">${s.nome}</option>`).join("") || "<option>Nenhum cenário cadastrado</option>";
+function ouvir() {
+  unsub?.(); Object.values(outros).forEach(o => o.el?.remove()); outros = {};
+  unsub = onSnapshot(query(collection(db, "presenca"), where("sala", "==", S.id)), snap => snap.docChanges().forEach(ch => {
+    const id = ch.doc.id; if (id === me.uid) return;
+    if (ch.type === "removed") { outros[id]?.el?.remove(); delete outros[id]; return; }
+    const d = ch.doc.data(), ant = outros[id]?.d, o = outros[id] ||= {};
+    o.d = d; o.el ||= criarAv(d.nome);
+    if (d.msg && d.msgTs !== ant?.msgTs && Date.now() - d.msgTs < 15000 && dist(p, d) < R) falar(o.el, d.nome, d.msg);
+  }), () => {});
+}
+function entrar(id) {
+  const s = salas.find(x => x.id === id); if (!s) return;
+  S = s; if (editando) sairEdicao(false);
+  fundo.src = S.url; S.objetos ||= []; ed.usar(S.objetos); btOrg.hidden = S.dono !== me.uid;
+  const a = S.area || [], c = a.length ? { x: a.reduce((t, q) => t + q.x, 0) / a.length, y: a.reduce((t, q) => t + q.y, 0) / a.length } : { x: .5, y: .8 };
+  if (!dentro(c, a)) Object.assign(c, a[0]);
+  Object.assign(p, { x: c.x, y: c.y, tx: c.x, ty: c.y }); sentando = quer = forcado = false; livre = performance.now() + 1500;
+  eu._k = ""; ouvir(); publicar(true);
+}
+sala.innerHTML = salas.map(s => `<option value="${s.id}">${esc(s.nome)}${s.dono === me.uid ? " (minha sala)" : ""}</option>`).join("") || "<option>Nenhuma sala disponível</option>";
 sala.onchange = () => entrar(sala.value); sala.onchange();
+setInterval(() => publicar(true), 8000);
+addEventListener("beforeunload", () => { try { deleteDoc(doc(db, "presenca", me.uid)); } catch {} });
 
 cena.onclick = e => {
-  if (!S) return;
+  if (!S || editando || e.target.closest(".ob,.barra-obj")) return;
   const r = cena.getBoundingClientRect(), f = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
-  const s = perto(S.sentar, f, .05), d = perto(S.portas, f, .05);
-  const alvo = s || d || (dentro(f, S.area || []) ? f : null);
+  const s = perto(S.sentar, f, .05), d = perto(S.portas, f, .05), alvo = s || d || (dentro(f, S.area || []) ? f : null);
   if (alvo) { p.tx = alvo.x; p.ty = alvo.y; sentando = false; quer = !!s; forcado = !!(s || d); }
 };
 
+// ---------- Organizar sala (usuário dono) ----------
+paleta.innerHTML = Object.values(objs).map(o => `<button data-o="${o.id}" title="${esc(o.nome)}"><img src="${srcObj(o, "frente")}" alt="${esc(o.nome)}"></button>`).join("") || '<small class="msgx">Nenhum objeto disponível ainda.</small>';
+paleta.onclick = e => { const b = e.target.closest("[data-o]"); if (b) ed.adicionar(b.dataset.o); };
+btOrg.onclick = () => { if (editando) return sairEdicao(true); editando = true; ed.setAtivo(true); gobj.hidden = false; gav.hidden = true; chatf.hidden = true; };
+salvarSala.onclick = () => sairEdicao(true);
+async function sairEdicao(salvarAgora) {
+  editando = false; ed.setAtivo(false); gobj.hidden = true; chatf.hidden = false;
+  if (salvarAgora) try { await updateDoc(doc(db, "cenarios", S.id), { objetos: S.objetos }); } catch (e) { alert("Não foi possível salvar: " + e.message); }
+}
+
+// ---------- Chat por proximidade ----------
+chatf.onsubmit = e => {
+  e.preventDefault(); const t = chatin.value.trim(); if (!t || chatin.disabled) return;
+  chatin.value = ""; meuMsg = { msg: t.slice(0, 140), msgTs: Date.now() }; falar(eu, "Você", meuMsg.msg); publicar(true);
+};
+
+// ---------- Computador ----------
+let msgs = [];
+btPc.onclick = async () => { pc.hidden = false; perfis = Object.fromEntries((await list("perfis")).map(x => [x.id, x])); listarMsgs();
+  dest.innerHTML = Object.entries(perfis).filter(([id]) => id !== me.uid).map(([id, x]) => `<option value="${id}">${esc(x.nome)}</option>`).join("") || "<option value=''>Ninguém cadastrado</option>"; };
+pcx.onclick = () => pc.hidden = true;
+document.querySelectorAll("[data-aba]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-aba]").forEach(x => x.className = "bt " + (x === b ? "on" : "sec"));
+  aMsgs.hidden = b.dataset.aba !== "msgs"; aEnv.hidden = b.dataset.aba !== "env"; });
+const foto = a => `<div class="foto"><div class="f">${layersDe(a).map(r => `<img src="${urlDe(r, "parado")}" alt="">`).join("")}</div></div>`;
+function listarMsgs() {
+  aMsgs.innerHTML = msgs.map(m => `<div class="msg">${foto(perfis[m.de]?.avatar)}<div><b>${esc(m.deNome)}</b><small>${new Date(m.ts).toLocaleString("pt-BR")}</small><p>${esc(m.texto)}</p></div><button class="bt del" data-x="${m.id}">Excluir</button></div>`).join("") || '<p class="vazio">Nenhuma mensagem.</p>';
+}
+aMsgs.onclick = e => { const id = e.target.dataset.x; if (id) deleteDoc(doc(db, "mensagens", id)); };
+onSnapshot(query(collection(db, "mensagens"), where("para", "==", me.uid)), snap => {
+  msgs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.ts - a.ts);
+  badge.textContent = msgs.length; badge.hidden = !msgs.length; if (!pc.hidden) listarMsgs(); }, () => {});
+enviar.onclick = async () => {
+  if (!dest.value || !txt.value.trim()) return;
+  try { await addDoc(collection(db, "mensagens"), { para: dest.value, de: me.uid, deNome: meuNome, texto: txt.value.trim().slice(0, 500), ts: Date.now() }); txt.value = ""; envok.textContent = "Mensagem enviada."; }
+  catch (e) { envok.textContent = "Erro: " + e.message; }
+};
+
+// ---------- Loop principal ----------
 (function loop() {
   if (S) {
-    const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy * .56);
-    let novo = sentando ? "sentar" : "parado";
+    const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy * .56); let novo = sentando ? "sentar" : "parado", mexeu = false;
     if (d > .004) {
       const k = Math.min(.004, d) / d, n = { x: p.x + dx * k, y: p.y + dy * k };
-      if (forcado || dentro(n, S.area || [])) { p.x = n.x; p.y = n.y; novo = "andar"; flip = dx < 0 ? -1 : 1; sentando = false; }
+      if (forcado || dentro(n, S.area || [])) { p.x = n.x; p.y = n.y; novo = "andar"; flip = dx < 0 ? -1 : 1; sentando = false; mexeu = true; }
       else { p.tx = p.x; p.ty = p.y; }
     } else if (quer) { sentando = true; quer = false; novo = "sentar"; }
     const porta = perto(S.portas, p, .03);
     if (porta && performance.now() > livre && !sentando) entrar(porta.destino);
-    const corpo = camadas()[0], ch = [av.corpo, ...ORDEM.map(k => av[k])].join();
-    if (novo !== st || ch !== ultimo) { st = novo; ultimo = ch; eu.innerHTML = camadas().map(r => `<img src="${urlDe(r, st)}" alt="">`).join(""); }
-    const bob = st === "andar" && !corpo?.anims?.andar ? Math.sin(Date.now() / 90) * 2 : 0, esc = .55 + .6 * p.y;
-    eu.style.left = p.x * 100 + "%"; eu.style.top = p.y * 100 + "%"; eu.style.zIndex = Math.round(p.y * 1000);
-    eu.style.transform = `translate(-50%,${-92 + bob}%) scale(${flip * esc},${esc})`;
+    if (novo !== st) { st = novo; publicar(true); } else if (mexeu) publicar();
+    const corpo = layersDe(av)[0], bob = st === "andar" && !corpo?.anims?.andar ? Math.sin(Date.now() / 90) * 2 : 0;
+    pintar(eu, layersDe(av), st, JSON.stringify(av)); posicionar(eu, p.x, p.y, flip, bob);
+
+    const agora = Date.now(); let alguem = false;
+    for (const [id, o] of Object.entries(outros)) {
+      const d2 = o.d, vivo = agora - d2.ts < 25000; o.el.hidden = !vivo; if (!vivo) continue;
+      o.cx = o.cx ?? d2.x; o.cy = o.cy ?? d2.y; o.cx += (d2.x - o.cx) * .2; o.cy += (d2.y - o.cy) * .2;
+      if (!perfis[id] && !rp) { rp = true; list("perfis").then(l => { perfis = Object.fromEntries(l.map(x => [x.id, x])); setTimeout(() => rp = false, 5000); }); }
+      pintar(o.el, layersDe(perfis[id]?.avatar), d2.st, JSON.stringify(perfis[id]?.avatar || {}));
+      posicionar(o.el, o.cx, o.cy, d2.flip || 1);
+      if (dist(p, d2) < R) alguem = true;
+    }
+    if (chatin.disabled === alguem) { chatin.disabled = !alguem; chatin.placeholder = alguem ? "Digite e tecle Enter para falar com quem está perto…" : "Aproxime-se de alguém para conversar"; }
   }
   requestAnimationFrame(loop);
 })();

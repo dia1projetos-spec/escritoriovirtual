@@ -1,43 +1,44 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Editor de sala</title><link rel="stylesheet" href="css/style.css"></head><body>
+<title>Editor de sala</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/cena.css"></head><body>
 <header><b>Editor de sala</b><a href="admin.html">Voltar ao painel</a></header>
 <main><div class="card"><h2 id="tit"></h2>
 <div class="modos"><button data-m="area">1. Área caminhável</button><button data-m="objetos">2. Objetos</button><button data-m="portas">3. Portas</button><button data-m="sentar">4. Pontos de sentar</button></div>
 <p class="msg" id="dica"></p>
 <p><select id="selObj"></select><select id="selDest"></select> <button class="sec" id="undo">Desfazer último</button> <button class="sec" id="limpar">Limpar este grupo</button> <button id="salvar">Salvar sala</button> <span id="ok"></span></p>
 <div id="cena"><img id="fundo" alt=""><svg viewBox="0 0 1 1" preserveAspectRatio="none"><polygon id="poly" fill="rgba(240,180,41,.3)" stroke="#f0b429" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div id="obj"></div><div id="pts"></div></div>
-<p class="msg">Amarelo = área · Azul = portas · Verde = pontos de sentar.</p></div></main>
+<p class="msg">Amarelo = área · Azul = portas · Verde = pontos de sentar. Objetos: arraste, e clique para trocar ângulo ou excluir.</p></div></main>
 <script type="module">
 import { db, guard, list, doc, updateDoc } from "./js/firebase.js";
+import { editorObjetos } from "./js/objetos.js";
 await guard(true);
 const id = new URLSearchParams(location.search).get("id");
-const salas = await list("cenarios"), S = salas.find(s => s.id === id), objs = await list("objetos");
+const salas = await list("cenarios"), S = salas.find(s => s.id === id), objsArr = await list("objetos");
 if (!S) { document.body.innerHTML = "<p style='padding:20px'>Sala não encontrada.</p>"; throw new Error("sem sala"); }
 const D = { area: S.area || [], objetos: S.objetos || [], portas: S.portas || [], sentar: S.sentar || [] };
-const DICAS = { area: "Clique no chão para marcar os cantos da área onde dá para andar (mínimo 3 pontos).", objetos: "Escolha o objeto e clique onde fica a BASE dele no chão.", portas: "Escolha a sala de destino e clique onde fica a porta.", sentar: "Clique no ponto exato onde o avatar deve sentar." };
+const ed = editorObjetos({ cena, cont: obj, lista: D.objetos, catalogo: Object.fromEntries(objsArr.map(o => [o.id, o])), aoMudar: () => {} });
+const DICAS = { area: "Clique no chão para marcar os cantos da área onde dá para andar (mínimo 3 pontos).", objetos: "Escolha o objeto e clique no chão para colocar. Arraste para mover; clique nele para trocar o ângulo ou excluir.", portas: "Escolha a sala de destino e clique onde fica a porta.", sentar: "Clique no ponto exato onde o avatar deve sentar." };
 let modo = "area";
 tit.textContent = "Sala: " + S.nome; fundo.src = S.url;
-selObj.innerHTML = objs.map(o => `<option value="${o.id}">${o.nome}</option>`).join("") || "<option value=''>Cadastre objetos no painel</option>";
+selObj.innerHTML = objsArr.map(o => `<option value="${o.id}">${o.nome}</option>`).join("") || "<option value=''>Cadastre objetos no painel</option>";
 selDest.innerHTML = salas.filter(s => s.id !== id).map(s => `<option value="${s.id}">Porta para: ${s.nome}</option>`).join("") || "<option value=''>Sem outras salas</option>";
-function setModo(m) { modo = m; dica.textContent = DICAS[m]; selObj.hidden = m !== "objetos"; selDest.hidden = m !== "portas"; }
+function setModo(m) { modo = m; dica.textContent = DICAS[m]; selObj.hidden = m !== "objetos"; selDest.hidden = m !== "portas"; ed.setAtivo(m === "objetos"); }
 document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => setModo(b.dataset.m));
 function draw() {
   poly.setAttribute("points", D.area.map(q => q.x + "," + q.y).join(" "));
-  obj.innerHTML = D.objetos.map(o => { const d = objs.find(x => x.id === o.ref);
-    return d ? `<img class="o" src="${d.url}" alt="" style="left:${o.x * 100}%;top:${o.y * 100}%;width:${d.w || 15}%;z-index:${Math.round(o.y * 1000)}">` : ""; }).join("");
   const mk = (l, cor) => l.map(q => `<div class="pt" style="left:${q.x * 100}%;top:${q.y * 100}%;background:${cor}"></div>`).join("");
-  pts.innerHTML = mk(D.area, "#f0b429") + mk(D.portas, "#2563eb") + mk(D.sentar, "#16a34a");
+  pts.innerHTML = mk(D.area, "#f0b429") + mk(D.portas, "#2563eb") + mk(D.sentar, "#16a34a"); ed.render();
 }
 cena.onclick = e => {
+  if (e.target.closest(".ob,.barra-obj")) return;
   const r = cena.getBoundingClientRect(), x = +((e.clientX - r.left) / r.width).toFixed(4), y = +((e.clientY - r.top) / r.height).toFixed(4);
   if (modo === "area") D.area.push({ x, y });
-  if (modo === "objetos" && selObj.value) D.objetos.push({ ref: selObj.value, x, y });
+  if (modo === "objetos" && selObj.value) ed.adicionar(selObj.value, x, y);
   if (modo === "portas" && selDest.value) D.portas.push({ x, y, destino: selDest.value });
   if (modo === "sentar") D.sentar.push({ x, y });
   draw();
 };
 undo.onclick = () => { D[modo].pop(); draw(); };
-limpar.onclick = () => { if (confirm("Limpar tudo deste grupo?")) { D[modo] = []; draw(); } };
+limpar.onclick = () => { if (confirm("Limpar tudo deste grupo?")) { D[modo].length = 0; draw(); } };
 salvar.onclick = async () => { try { await updateDoc(doc(db, "cenarios", id), D); ok.textContent = "Sala salva."; } catch (e) { ok.textContent = "Erro: " + e.message; } };
 setModo("area"); draw();
 </script></body></html>

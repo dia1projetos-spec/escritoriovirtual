@@ -25,8 +25,15 @@ Painel admin: cadastra usuários, roupas e cenários. Sem cadastro público.
 - A **API Secret do Cloudinary nunca vai no front-end** (por isso o preset unsigned). Como ela foi colada em chat, **gere uma nova** em Cloudinary → Settings → API Keys.
 - Quem se auto-cadastrar pela API do Firebase não entra: sem documento em `users`, as regras bloqueiam tudo e o app o desconecta.
 
+## Duas áreas
+- **Admin** (`admin.html`, `editor-sala.html`): só administradores. Cadastram usuários, corpos, roupas, movimentos, objetos (com ângulos) e salas.
+- **Usuário** (`app.html`): escolhe o avatar, anda nas salas, conversa com quem está perto, usa o computador (mensagens) e organiza a própria sala, se o admin designou uma.
+
 ## Salas, objetos e movimentos
-- **Objetos:** cadastre no painel (PNG transparente + largura em % da sala).
-- **Cenários:** envie o fundo e clique em **Editar sala** para marcar a área caminhável, posicionar objetos, portas (para outra sala) e pontos de sentar. Salve.
-- **Movimentos:** na seção Movimentos, escolha um corpo ou roupa e envie a animação (parado, andar, sentar) em PNG, JPG, GIF ou WebP. Sem animação cadastrada, o sistema usa a imagem base (com balanço simulado ao andar).
-- Republique `firestore.rules` (agora inclui `objetos`).
+- **Tamanho padrão:** corpos, roupas e objetos (PNG/JPG/WebP) são convertidos automaticamente para 512×512. Objetos têm as margens transparentes cortadas e a base apoiada no chão; todos aparecem do mesmo tamanho na sala.
+- **Objetos com ângulos:** cadastre o objeto (ângulo frente) e adicione outros ângulos (direita, costas, esquerda). Ao montar a sala, clique no objeto para escolher o ângulo, arraste para mover ou exclua.
+- **Salas pessoais:** em Cenários, escolha o usuário no seletor. Só ele (e admins) vê a sala, e ele reorganiza os objetos pela área dele.
+- **Movimentos:** na seção Movimentos, envie parado/andar/sentar para corpos e roupas (PNG, JPG, GIF ou WebP).
+- **Chat:** aparece só para quem está perto; balão sobre o avatar e lista flutuante que some sozinha.
+- **Computador:** mensagens entre usuários, com foto do avatar e nome; quem recebe pode excluir.
+- **Republique `firestore.rules`** (novas coleções: perfis, presenca, mensagens, objetos).

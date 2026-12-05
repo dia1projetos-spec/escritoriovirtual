@@ -1,68 +1,80 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Painel admin</title><link rel="stylesheet" href="css/style.css"></head><body>
-<header><b>Painel admin</b><a href="app.html">Voltar ao escritório</a></header>
+<header><b>Painel admin</b><a href="app.html">Ir para o escritório (área do usuário)</a></header>
 <main>
 <section class="card"><h2>Usuários</h2>
 <form id="fu"><input name="nome" placeholder="Nome" required><input name="email" type="email" placeholder="E-mail" required>
 <input name="senha" type="password" minlength="6" placeholder="Senha (mín. 6)" required>
 <select name="role"><option value="user">Usuário</option><option value="admin">Administrador</option></select><button>Cadastrar usuário</button></form>
 <div id="lu"></div></section>
+
 <section class="card"><h2>Corpos</h2>
 <form id="fb"><input name="nome" placeholder="Nome (ex.: Homem magro 1)" required>
 <select name="sexo"><option value="homem">Homem</option><option value="mulher">Mulher</option></select>
 <select name="tipo"><option value="magro">Magro</option><option value="medio">Médio</option><option value="gordo">Gordo</option></select>
-<input name="arq" type="file" accept="image/png,image/webp" required><button>Enviar corpo</button></form>
-<small>Cada combinação sexo + tipo pode ter vários corpos (ex.: tons de pele, rostos).</small><div id="lb"></div></section>
+<input name="arq" type="file" accept="image/png,image/jpeg,image/webp" required><button>Enviar corpo</button></form>
+<small>Qualquer tamanho: o sistema converte para 512×512 automaticamente (todos iguais).</small><div id="lb"></div></section>
+
 <section class="card"><h2>Roupas</h2>
 <form id="fr"><input name="nome" placeholder="Nome da peça" required>
 <select name="categoria"><option value="calca">Calça</option><option value="camisa">Camisa</option><option value="sapato">Sapato</option><option value="cabelo">Cabelo</option></select>
 <select name="sexo"><option value="todos">Serve: todos os sexos</option><option value="homem">Só homem</option><option value="mulher">Só mulher</option></select>
 <select name="tipo"><option value="todos">Serve: todos os tipos</option><option value="magro">Só magro</option><option value="medio">Só médio</option><option value="gordo">Só gordo</option></select>
-<input name="arq" type="file" accept="image/png,image/svg+xml,image/webp" required><button>Enviar roupa</button></form>
-<small>PNG com fundo transparente, do mesmo tamanho dos corpos (ex.: 512×512), desenhado sobre o corpo ao qual serve.</small><div id="lr"></div></section>
+<input name="arq" type="file" accept="image/png,image/jpeg,image/webp" required><button>Enviar roupa</button></form>
+<small>Também convertida para 512×512. Desenhe a roupa já encaixada no corpo.</small><div id="lr"></div></section>
+
 <section class="card"><h2>Movimentos (animações)</h2>
-<form id="fm"><select name="col" id="mcol"><option value="corpos">Corpo</option><option value="roupas">Roupa</option></select>
-<select name="item" id="mitem"></select>
+<form id="fm"><select name="col" id="mcol"><option value="corpos">Corpo</option><option value="roupas">Roupa</option></select><select name="item" id="mitem"></select>
 <select name="mov"><option value="parado">Parado</option><option value="andar">Andar</option><option value="sentar">Sentar</option></select>
 <input name="arq" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required><button>Enviar movimento</button></form>
-<small>PNG, JPG, GIF ou WebP. GIF e WebP animam sozinhos. JPG não tem transparência (só serve se o fundo não aparecer). Corpo e roupas devem ter a mesma duração de animação para ficarem sincronizados.</small></section>
+<small>PNG/JPG/WebP são padronizados em 512×512. GIF é exibido no mesmo quadro; para encaixar, exporte o GIF em quadrado.</small></section>
+
 <section class="card"><h2>Objetos da sala</h2>
-<form id="fo"><input name="nome" placeholder="Nome (ex.: Mesa grande)" required><input name="w" type="number" min="3" max="80" value="15" title="Largura na sala (%)" style="width:90px">
-<input name="arq" type="file" accept="image/png,image/webp,image/gif" required><button>Enviar objeto</button></form>
-<small>PNG com fundo transparente. "Largura" = % da largura da sala (15 é um bom começo).</small><div id="lo"></div></section>
+<form id="fo"><input name="nome" placeholder="Nome (ex.: Sofá)" required><input name="arq" type="file" accept="image/png,image/jpeg,image/webp" required><button>Cadastrar objeto (ângulo frente)</button></form>
+<form id="fa" style="margin-top:8px"><select name="obj" id="aobj"></select><select name="ang"><option>frente</option><option>direita</option><option>costas</option><option>esquerda</option></select>
+<input name="arq" type="file" accept="image/png,image/jpeg,image/webp" required><button>Adicionar ângulo ao objeto</button></form>
+<small>Todos os objetos ficam no mesmo tamanho (margens transparentes são cortadas e a base apoiada no chão). Ao montar a sala você escolhe o ângulo.</small><div id="lo"></div></section>
+
 <section class="card"><h2>Cenários / salas</h2>
 <form id="fc"><input name="nome" placeholder="Nome da sala" required><input name="arq" type="file" accept="image/*" required><button>Enviar cenário</button></form>
-<small>Depois de enviar o fundo, clique em "Editar sala" para marcar área, objetos, portas e pontos de sentar.</small><div id="lc"></div></section>
+<small>Depois: "Editar sala" (área, objetos, portas, sentar) e, no seletor, designe a sala a um usuário (sala pessoal) ou deixe Pública.</small><div id="lc"></div></section>
 <p class="erro" id="m"></p></main>
 <script type="module">
-import { db, guard, list, upload, createUser, doc, addDoc, deleteDoc, collection, updateDoc } from "./js/firebase.js";
+import { db, guard, list, upload, normalizar, createUser, doc, addDoc, deleteDoc, collection, updateDoc } from "./js/firebase.js";
 await guard(true);
 const msg = t => m.textContent = t || "";
 async function run(fn) { msg(); try { await fn(); await render(); } catch (e) { msg(e.message); } }
 const row = (col, x, thumb, txt, extra = "") => `<div class="row">${thumb ? `<img src="${thumb}" alt="">` : ""}<span>${txt}</span>${extra}
 <button class="sec" data-t="${col}/${x.id}" style="color:var(--ink)">${x.ativo === false ? "Ativar" : "Desativar"}</button><button class="del" data-d="${col}/${x.id}">Excluir</button></div>`;
-const dados = { corpos: [], roupas: [] };
+const dados = { users: [], corpos: [], roupas: [], objetos: [] };
 const movs = x => " · mov: " + (Object.keys(x.anims || {}).join(", ") || "nenhum");
 async function render() {
-  lu.innerHTML = (await list("users")).map(u => row("users", u, "", `${u.nome} · ${u.email} · ${u.role}`)).join("");
-  dados.corpos = await list("corpos"); dados.roupas = await list("roupas");
+  for (const k of Object.keys(dados)) dados[k] = await list(k);
+  const cen = await list("cenarios");
+  lu.innerHTML = dados.users.map(u => row("users", u, "", `${u.nome} · ${u.email} · ${u.role}`)).join("");
   lb.innerHTML = dados.corpos.map(c => row("corpos", c, c.url, `${c.nome} · ${c.sexo} · ${c.tipo}${movs(c)}`)).join("");
   lr.innerHTML = dados.roupas.map(r => row("roupas", r, r.url, `${r.nome} · ${r.categoria} · ${r.sexo || "todos"}/${r.tipo || "todos"}${movs(r)}`)).join("");
-  lo.innerHTML = (await list("objetos")).map(o => row("objetos", o, o.url, `${o.nome} · largura ${o.w || 15}%`)).join("");
-  lc.innerHTML = (await list("cenarios")).map(c => row("cenarios", c, c.url, c.nome, `<a href="editor-sala.html?id=${c.id}">Editar sala</a>`)).join("");
-  fillItens();
+  lo.innerHTML = dados.objetos.map(o => row("objetos", o, o.url, `${o.nome} · ângulos: ${Object.keys(o.angulos || { frente: 1 }).join(", ")}`)).join("");
+  lc.innerHTML = cen.map(c => row("cenarios", c, c.url, `${c.nome} · ${c.donoNome ? "sala de " + c.donoNome : "pública"}`,
+    `<a href="editor-sala.html?id=${c.id}">Editar sala</a><select data-dono="${c.id}"><option value="">Pública</option>${dados.users.map(u => `<option value="${u.id}"${c.dono === u.id ? " selected" : ""}>${u.nome}</option>`).join("")}</select>`)).join("");
+  mitem.innerHTML = dados[mcol.value].map(x => `<option value="${x.id}">${x.nome}</option>`).join("");
+  aobj.innerHTML = dados.objetos.map(x => `<option value="${x.id}">${x.nome}</option>`).join("");
 }
-const fillItens = () => mitem.innerHTML = dados[mcol.value].map(x => `<option value="${x.id}">${x.nome}</option>`).join("");
-mcol.onchange = fillItens;
-fm.onsubmit = e => { e.preventDefault(); const d = new FormData(fm);
-  run(async () => { const url = await upload(d.get("arq")); await updateDoc(doc(db, d.get("col"), d.get("item")), { ["anims." + d.get("mov")]: url }); fm.reset(); }); };
+mcol.onchange = () => mitem.innerHTML = dados[mcol.value].map(x => `<option value="${x.id}">${x.nome}</option>`).join("");
 fu.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(fu)); run(async () => { await createUser(d.email, d.senha, d.nome, d.role); fu.reset(); }); };
 const envia = (form, col, campos) => form.onsubmit = e => { e.preventDefault(); const d = new FormData(form);
-  run(async () => { const url = await upload(d.get("arq")); const o = { url, ativo: true }; campos.forEach(k => o[k] = k === "w" ? Number(d.get(k)) : d.get(k)); await addDoc(collection(db, col), o); form.reset(); }); };
+  run(async () => { const url = await upload(await normalizar(d.get("arq"))); const o = { url, ativo: true }; campos.forEach(k => o[k] = d.get(k)); await addDoc(collection(db, col), o); form.reset(); }); };
 envia(fb, "corpos", ["nome", "sexo", "tipo"]);
 envia(fr, "roupas", ["nome", "categoria", "sexo", "tipo"]);
-envia(fo, "objetos", ["nome", "w"]);
-envia(fc, "cenarios", ["nome"]);
+fc.onsubmit = e => { e.preventDefault(); const d = new FormData(fc); run(async () => { const url = await upload(d.get("arq")); await addDoc(collection(db, "cenarios"), { nome: d.get("nome"), url, ativo: true }); fc.reset(); }); };
+fm.onsubmit = e => { e.preventDefault(); const d = new FormData(fm);
+  run(async () => { const url = await upload(await normalizar(d.get("arq"))); await updateDoc(doc(db, d.get("col"), d.get("item")), { ["anims." + d.get("mov")]: url }); fm.reset(); }); };
+fo.onsubmit = e => { e.preventDefault(); const d = new FormData(fo);
+  run(async () => { const url = await upload(await normalizar(d.get("arq"), { recorte: true })); await addDoc(collection(db, "objetos"), { nome: d.get("nome"), url, angulos: { frente: url }, ativo: true }); fo.reset(); }); };
+fa.onsubmit = e => { e.preventDefault(); const d = new FormData(fa), ang = d.get("ang");
+  run(async () => { const url = await upload(await normalizar(d.get("arq"), { recorte: true })); await updateDoc(doc(db, "objetos", d.get("obj")), { ["angulos." + ang]: url, ...(ang === "frente" ? { url } : {}) }); fa.reset(); }); };
+document.body.addEventListener("change", e => { const id = e.target.dataset?.dono; if (!id) return;
+  const u = dados.users.find(x => x.id === e.target.value); run(() => updateDoc(doc(db, "cenarios", id), { dono: e.target.value || null, donoNome: u?.nome || null })); });
 document.body.addEventListener("click", e => {
   const d = e.target.dataset.d, t = e.target.dataset.t;
   if (d && confirm("Excluir? (Para usuários, isto remove o acesso; apague também em Authentication, se quiser.)")) run(() => deleteDoc(doc(db, ...d.split("/"))));

@@ -17,13 +17,8 @@ form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .grid{display:grid;grid-template-columns:300px 1fr;gap:16px}@media(max-width:800px){.grid{grid-template-columns:1fr}}
 .stack{position:relative;width:256px;height:256px;margin:0 auto 10px;background:#f3f6f8;border-radius:8px}.stack img{position:absolute;inset:0;width:100%;height:100%}
 .items{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.items button{padding:2px;background:#f3f6f8;border:2px solid transparent}.items button.on{border-color:var(--ac)}.items img{width:100%;aspect-ratio:1;object-fit:contain}
-canvas{width:100%;background:#dfe7ea;border-radius:8px;display:block}
 label{display:block;margin:8px 0;font-weight:600}label select{width:100%;margin-top:4px}
 h3{margin:14px 0 4px;font-size:15px}.msg{color:var(--mut);font-size:14px}
-#cena{position:relative;aspect-ratio:16/9;overflow:hidden;background:#dfe7ea;border-radius:8px;cursor:pointer;user-select:none}
-#cena>img,#cena svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#cena img.o{position:absolute;transform:translate(-50%,-100%);pointer-events:none;height:auto}
-#eu{position:absolute;width:24%;aspect-ratio:1;transform-origin:50% 92%;pointer-events:none}
-#eu img{position:absolute;inset:0;width:100%;height:100%}
-.pt{position:absolute;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #fff;z-index:99999}
 .modos{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+
+#cena{width:100%;background:#dfe7ea;border-radius:8px}
