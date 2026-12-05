@@ -7,7 +7,7 @@ const mostrar=t=>{const b=document.getElementById("aviso");if(b){b.hidden=false;
 addEventListener("error",e=>mostrar("Erro: "+(e.message||"não carregou "+(e.target&&(e.target.src||e.target.href)))),true);
 addEventListener("unhandledrejection",e=>mostrar("Erro: "+(e.reason&&e.reason.message||e.reason)));
 </script>
-<div id="topo"><span class="logo">Escritório Virtual</span><select id="sala" aria-label="Sala"></select><span class="esp"></span>
+<div id="topo"><span class="logo">Escritório Virtual</span><select id="sala" aria-label="Sala"></select><div id="online" aria-label="Online agora"></div><span class="esp"></span>
 <span id="nome"></span><button class="bt sec" id="btAv">Avatar</button><button class="bt sec" id="btOrg" hidden>Organizar minha sala</button>
 <button class="bt" id="btPc">Computador<span id="badge" hidden></span></button><a id="adm" href="admin.html" hidden>Admin</a><button class="bt sec" id="sair">Sair</button></div>
 
@@ -45,15 +45,21 @@ sair.onclick = async () => { try { await deleteDoc(doc(db, "presenca", me.uid));
 const faltam = [], seguro = n => list(n).catch(() => { faltam.push(n); return []; });
 const corpos_ = (await seguro("corpos")).filter(c => c.ativo !== false);
 const roupas = (await seguro("roupas")).filter(r => r.ativo !== false);
-const salas = (await seguro("cenarios")).filter(c => c.ativo !== false && (!c.dono || c.dono === me.uid || me.role === "admin"));
+const salas = (await seguro("cenarios")).filter(c => c.ativo !== false);
 const objs = Object.fromEntries((await seguro("objetos")).filter(o => o.ativo !== false).map(o => [o.id, o]));
 let perfis = Object.fromEntries((await seguro("perfis")).map(x => [x.id, x])), rp = false;
 if (faltam.length) document.getElementById("aviso").hidden = false, document.getElementById("aviso").textContent = "Sem permissão para ler: " + faltam.join(", ") + ". Publique o firestore.rules novo (do ZIP) no Firebase → Firestore → Regras.";
 let av = { ...(me.avatar || {}) }, catAtual = ORDEM[0];
 const layersDe = a => [corpos_.find(c => c.id === a?.corpo), ...ORDEM.map(k => roupas.find(r => r.id === a?.[k]))].filter(Boolean);
 const ok1 = (v, e) => !v || v === "todos" || v === e, serve = r => ok1(r.sexo, av.sexo) && ok1(r.tipo, av.tipo);
+const foto = (a, n = "?") => { const l = layersDe(a);
+  return `<div class="foto">${l.length ? `<div class="f">${l.map(r => `<img src="${urlDe(r, "parado")}" alt="">`).join("")}</div>` : `<span class="ini">${esc((n || "?")[0])}</span>`}</div>`; };
 const gravarPerfil = () => setDoc(doc(db, "perfis", me.uid), { nome: meuNome, avatar: av }, { merge: true }).catch(() => {});
 gravarPerfil();
+if (me.role === "admin") try { // garante que todos os usuários cadastrados existam na lista de contatos
+  for (const u of await list("users")) if (!perfis[u.id]) { const x = { nome: u.nome, avatar: u.avatar || {} }; await setDoc(doc(db, "perfis", u.id), x); perfis[u.id] = { id: u.id, ...x }; }
+} catch {}
+setInterval(async () => { const l = await list("perfis").catch(() => null); if (l) perfis = Object.fromEntries(l.map(x => [x.id, x])); }, 60000);
 
 // ---------- Avatar (gaveta) ----------
 btAv.onclick = () => { gav.hidden = !gav.hidden; gobj.hidden = true; };
@@ -106,23 +112,32 @@ const dentro = (pt, a) => { if (a.length < 3) return true; let r = false;
   return r; };
 const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * .56), perto = (l, f, r) => (l || []).find(q => dist(q, f) < r);
 let S = null, p = { x: .5, y: .8, tx: .5, ty: .8 }, st = "parado", flip = 1, sentando = false, quer = false, forcado = false, livre = 0;
-let editando = false, outros = {}, unsub = null, ultPub = 0, meuMsg = { msg: "", msgTs: 0 };
+let editando = false, outros = {}, todos = {}, ultPub = 0, meuMsg = { msg: "", msgTs: 0 };
 const ed = editorObjetos({ cena, cont: obj, lista: [], catalogo: objs, aoMudar: () => {} });
 
 function publicar(forcar) {
   const t = Date.now(); if (!S || (!forcar && t - ultPub < 300)) return; ultPub = t;
   setDoc(doc(db, "presenca", me.uid), { sala: S.id, x: p.x, y: p.y, st, flip, nome: meuNome, ts: t, ...meuMsg }).catch(() => {});
 }
-function ouvir() {
-  unsub?.(); Object.values(outros).forEach(o => o.el?.remove()); outros = {};
-  unsub = onSnapshot(query(collection(db, "presenca"), where("sala", "==", S.id)), snap => snap.docChanges().forEach(ch => {
-    const id = ch.doc.id; if (id === me.uid) return;
-    if (ch.type === "removed") { outros[id]?.el?.remove(); delete outros[id]; return; }
-    const d = ch.doc.data(), ant = outros[id]?.d, o = outros[id] ||= {};
-    o.d = d; o.el ||= criarAv(d.nome);
-    if (d.msg && d.msgTs !== ant?.msgTs && Date.now() - d.msgTs < 15000 && dist(p, d) < R) falar(o.el, d.nome, d.msg);
-  }), () => {});
+function ouvir() { Object.values(outros).forEach(o => o.el?.remove()); outros = {}; }
+const nomeSala = id => salas.find(x => x.id === id)?.nome || "—";
+function desenharOnline() {
+  const agora = Date.now(), vivos = Object.entries(todos).filter(([, d]) => agora - d.ts < 25000).sort(([a], [b]) => (b === me.uid) - (a === me.uid));
+  online.innerHTML = vivos.map(([id, d]) => `<button class="ou" data-id="${id}" data-sala="${esc(d.sala)}" title="${esc(d.nome)} · ${esc(nomeSala(d.sala))}">${foto(perfis[id]?.avatar, d.nome)}<span class="luz"></span></button>`).join("");
 }
+online.onclick = e => { const b = e.target.closest(".ou"); if (!b || b.dataset.id === me.uid) return;
+  const s = salas.find(x => x.id === b.dataset.sala); if (s) { sala.value = s.id; entrar(s.id); } };
+setInterval(desenharOnline, 5000);
+onSnapshot(collection(db, "presenca"), snap => {
+  snap.docChanges().forEach(ch => {
+    const id = ch.doc.id;
+    if (ch.type === "removed") { delete todos[id]; if (outros[id]) { outros[id].el.remove(); delete outros[id]; } return; }
+    const d = ch.doc.data(), ant = todos[id]; todos[id] = d;
+    if (id !== me.uid && S && d.sala === S.id && d.msg && d.msgTs !== ant?.msgTs && Date.now() - d.msgTs < 15000 && dist(p, d) < R) {
+      const o = outros[id] ||= { el: criarAv(d.nome) }; falar(o.el, d.nome, d.msg); }
+  });
+  desenharOnline();
+}, () => {});
 function entrar(id) {
   const s = salas.find(x => x.id === id); if (!s) return;
   S = s; if (editando) sairEdicao(false);
@@ -132,7 +147,7 @@ function entrar(id) {
   Object.assign(p, { x: c.x, y: c.y, tx: c.x, ty: c.y }); sentando = quer = forcado = false; livre = performance.now() + 1500;
   eu._k = ""; ouvir(); publicar(true);
 }
-sala.innerHTML = salas.map(s => `<option value="${s.id}">${esc(s.nome)}${s.dono === me.uid ? " (minha sala)" : ""}</option>`).join("") || "<option>Nenhuma sala disponível</option>";
+sala.innerHTML = salas.map(s => `<option value="${s.id}">${esc(s.nome)}${s.dono === me.uid ? " (minha sala)" : s.donoNome ? " (sala de " + esc(s.donoNome) + ")" : ""}</option>`).join("") || "<option>Nenhuma sala disponível</option>";
 sala.onchange = () => entrar(sala.value); sala.onchange();
 setInterval(() => publicar(true), 8000);
 addEventListener("beforeunload", () => { try { deleteDoc(doc(db, "presenca", me.uid)); } catch {} });
@@ -162,22 +177,22 @@ chatf.onsubmit = e => {
 
 // ---------- Computador ----------
 let msgs = [];
-btPc.onclick = async () => { pc.hidden = false; perfis = Object.fromEntries((await seguro("perfis")).map(x => [x.id, x])); listarMsgs();
-  dest.innerHTML = Object.entries(perfis).filter(([id]) => id !== me.uid).map(([id, x]) => `<option value="${id}">${esc(x.nome)}</option>`).join("") || "<option value=''>Ninguém cadastrado</option>"; };
+btPc.onclick = async () => { pc.hidden = false; perfis = { ...perfis, ...Object.fromEntries((await seguro("perfis")).map(x => [x.id, x])) }; listarMsgs();
+  dest.innerHTML = Object.entries(perfis).filter(([id]) => id !== me.uid).map(([id, x]) => `<option value="${id}">${esc(x.nome)}</option>`).join("") || "<option value=''>Nenhum outro usuário cadastrado ainda</option>"; };
 pcx.onclick = () => pc.hidden = true;
 document.querySelectorAll("[data-aba]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-aba]").forEach(x => x.className = "bt " + (x === b ? "on" : "sec"));
   aMsgs.hidden = b.dataset.aba !== "msgs"; aEnv.hidden = b.dataset.aba !== "env"; });
-const foto = a => `<div class="foto"><div class="f">${layersDe(a).map(r => `<img src="${urlDe(r, "parado")}" alt="">`).join("")}</div></div>`;
 function listarMsgs() {
-  aMsgs.innerHTML = msgs.map(m => `<div class="msg">${foto(perfis[m.de]?.avatar)}<div><b>${esc(m.deNome)}</b><small>${new Date(m.ts).toLocaleString("pt-BR")}</small><p>${esc(m.texto)}</p></div><button class="bt del" data-x="${m.id}">Excluir</button></div>`).join("") || '<p class="vazio">Nenhuma mensagem.</p>';
+  aMsgs.innerHTML = msgs.map(m => `<div class="msg">${foto(perfis[m.de]?.avatar, m.deNome)}<div><b>${esc(m.deNome)}</b><small>${new Date(m.ts).toLocaleString("pt-BR")}</small><p>${esc(m.texto)}</p></div><button class="bt del" data-x="${m.id}">Excluir</button></div>`).join("") || '<p class="vazio">Nenhuma mensagem.</p>';
 }
 aMsgs.onclick = e => { const id = e.target.dataset.x; if (id) deleteDoc(doc(db, "mensagens", id)); };
 onSnapshot(query(collection(db, "mensagens"), where("para", "==", me.uid)), snap => {
   msgs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.ts - a.ts);
   badge.textContent = msgs.length; badge.hidden = !msgs.length; if (!pc.hidden) listarMsgs(); }, () => {});
 enviar.onclick = async () => {
-  if (!dest.value || !txt.value.trim()) return;
+  if (!dest.value) { envok.textContent = "Escolha um destinatário."; return; }
+  if (!txt.value.trim()) { envok.textContent = "Escreva a mensagem."; return; }
   try { await addDoc(collection(db, "mensagens"), { para: dest.value, de: me.uid, deNome: meuNome, texto: txt.value.trim().slice(0, 500), ts: Date.now() }); txt.value = ""; envok.textContent = "Mensagem enviada."; }
   catch (e) { envok.textContent = "Erro: " + e.message; }
 };
@@ -198,8 +213,11 @@ enviar.onclick = async () => {
     pintar(eu, layersDe(av), st, JSON.stringify(av)); posicionar(eu, p.x, p.y, flip, bob);
 
     const agora = Date.now(); let alguem = false;
-    for (const [id, o] of Object.entries(outros)) {
-      const d2 = o.d, vivo = agora - d2.ts < 25000; o.el.hidden = !vivo; if (!vivo) continue;
+    for (const [id, d2] of Object.entries(todos)) {
+      if (id === me.uid) continue;
+      const aqui = d2.sala === S.id && agora - d2.ts < 25000;
+      if (!aqui) { if (outros[id]) { outros[id].el.remove(); delete outros[id]; } continue; }
+      const o = outros[id] ||= { el: criarAv(d2.nome) };
       o.cx = o.cx ?? d2.x; o.cy = o.cy ?? d2.y; o.cx += (d2.x - o.cx) * .2; o.cy += (d2.y - o.cy) * .2;
       if (!perfis[id] && !rp) { rp = true; list("perfis").catch(() => []).then(l => { perfis = Object.fromEntries(l.map(x => [x.id, x])); setTimeout(() => rp = false, 8000); }); }
       pintar(o.el, layersDe(perfis[id]?.avatar), d2.st, JSON.stringify(perfis[id]?.avatar || {}));

@@ -31,9 +31,12 @@ Painel admin: cadastra usuários, roupas e cenários. Sem cadastro público.
 
 ## Salas, objetos e movimentos
 - **Tamanho padrão:** corpos, roupas e objetos (PNG/JPG/WebP) são convertidos automaticamente para 512×512. Objetos têm as margens transparentes cortadas e a base apoiada no chão; todos aparecem do mesmo tamanho na sala.
-- **Objetos com ângulos:** cadastre o objeto (ângulo frente) e adicione outros ângulos (direita, costas, esquerda). Ao montar a sala, clique no objeto para escolher o ângulo, arraste para mover ou exclua.
+- **Objetos com ângulos:** no painel, cadastre o objeto enviando frente (obrigatório), direita, costas e esquerda de uma vez; todos mantêm a mesma proporção. Ao montar a sala, clique no objeto para escolher o ângulo, arraste para mover ou exclua. Para trocar os ângulos, use "Substituir".
 - **Salas pessoais:** em Cenários, escolha o usuário no seletor. Só ele (e admins) vê a sala, e ele reorganiza os objetos pela área dele.
 - **Movimentos:** na seção Movimentos, envie parado/andar/sentar para corpos e roupas (PNG, JPG, GIF ou WebP).
 - **Chat:** aparece só para quem está perto; balão sobre o avatar e lista flutuante que some sozinha.
 - **Computador:** mensagens entre usuários, com foto do avatar e nome; quem recebe pode excluir.
 - **Republique `firestore.rules`** (novas coleções: perfis, presenca, mensagens, objetos).
+- **Online agora:** no topo do jogo aparece a carinha de cada usuário logado, com uma luz verde. Clique na carinha para entrar na sala em que a pessoa está.
+- **Computador:** a lista de destinatários vem dos usuários cadastrados (o admin sincroniza todos automaticamente ao abrir o painel ou o jogo).
+- Salas pessoais aparecem para todos no seletor (com "sala de Fulano"); só o dono reorganiza os objetos.

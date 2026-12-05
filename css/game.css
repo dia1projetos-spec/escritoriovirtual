@@ -38,3 +38,8 @@ select option{color:#000}
 .foto .f{position:absolute;width:320%;height:320%;left:-110%;top:-11%}.foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .vazio{color:var(--mu);text-align:center;padding:20px}
 #aviso{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#b42318;color:#fff;padding:9px 16px;border-radius:10px;z-index:400000;max-width:92vw;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#online{display:flex;gap:9px;align-items:center;margin-left:8px;max-width:46vw;overflow-x:auto;padding:4px 2px}
+.ou{position:relative;flex:none;background:none;border:0;padding:0;cursor:pointer}
+.ou .foto{width:38px;height:38px;border:2px solid rgba(255,255,255,.18)}.ou:hover .foto{border-color:var(--ac2)}
+.luz{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:#22c55e;border:2px solid #0a0f24;box-shadow:0 0 8px #22c55e}
+.foto .ini{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:#fff}

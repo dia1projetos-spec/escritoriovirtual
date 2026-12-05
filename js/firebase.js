@@ -58,24 +58,39 @@ export async function createUser(email, senha, nome, role) {
 // Imagem de uma peça para um movimento (parado/andar/sentar); se não houver, usa a imagem base.
 export const urlDe = (it, mov) => it?.anims?.[mov] || it?.url;
 
-// Força TODAS as imagens estáticas (PNG/JPG/WebP) a terem exatamente o mesmo tamanho (512x512).
-// recorte=true (objetos): corta as margens transparentes e apoia a base no chão do quadro.
+// Força as imagens estáticas (PNG/JPG/WebP) a terem exatamente o mesmo tamanho (512x512).
 // GIF/SVG seguem como enviados (o jogo os exibe no mesmo quadro quadrado).
-export async function normalizar(file, { recorte = false, tam = 512 } = {}) {
-  if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) return file;
+const estatica = f => /^image\/(png|jpe?g|webp)$/.test(f.type);
+async function medir(file, recorte) {
   const bmp = await createImageBitmap(file);
   const c0 = document.createElement("canvas"); c0.width = bmp.width; c0.height = bmp.height;
   const x0 = c0.getContext("2d", { willReadFrequently: true }); x0.drawImage(bmp, 0, 0);
   let [sx, sy, sw, sh] = [0, 0, bmp.width, bmp.height];
-  if (recorte) {
+  if (recorte) { // corta as margens transparentes
     const { data } = x0.getImageData(0, 0, bmp.width, bmp.height); let a = bmp.width, b = bmp.height, c = -1, d = -1;
     for (let y = 0; y < bmp.height; y++) for (let x = 0; x < bmp.width; x++)
       if (data[(y * bmp.width + x) * 4 + 3] > 12) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; }
     if (c >= a && d >= b) [sx, sy, sw, sh] = [a, b, c - a + 1, d - b + 1];
   }
-  const k = Math.min(tam / sw, tam / sh), w = Math.round(sw * k), h = Math.round(sh * k);
-  const c1 = document.createElement("canvas"); c1.width = c1.height = tam;
-  c1.getContext("2d").drawImage(c0, sx, sy, sw, sh, Math.round((tam - w) / 2), recorte ? tam - h : Math.round((tam - h) / 2), w, h);
+  return { c0, sx, sy, sw, sh, lado: Math.max(bmp.width, bmp.height) };
+}
+async function pintar512(m, k, tam, base) {
+  const w = Math.round(m.sw * k), h = Math.round(m.sh * k), c1 = document.createElement("canvas"); c1.width = c1.height = tam;
+  c1.getContext("2d").drawImage(m.c0, m.sx, m.sy, m.sw, m.sh, Math.round((tam - w) / 2), base ? tam - h : Math.round((tam - h) / 2), w, h);
   const blob = await new Promise(r => c1.toBlob(r, "image/png"));
   return new File([blob], "img.png", { type: "image/png" });
+}
+// Corpos, roupas e movimentos: encaixa no quadrado 512x512 sem deformar.
+export async function normalizar(file, { recorte = false, tam = 512 } = {}) {
+  if (!estatica(file)) return file;
+  const m = await medir(file, recorte);
+  return pintar512(m, Math.min(tam / m.sw, tam / m.sh), tam, recorte);
+}
+// Objetos: todos os ângulos do MESMO objeto usam a mesma escala (o lado de perfil não vira gigante),
+// cortando margens e apoiando a base no chão. Recebe uma lista (itens podem ser null).
+export async function normalizarGrupo(files, { tam = 512 } = {}) {
+  const ms = await Promise.all(files.map(f => f && estatica(f) ? medir(f, true) : null)), ok = ms.filter(Boolean);
+  if (!ok.length) return files;
+  const k0 = Math.min(tam / Math.max(...ok.map(m => m.sw / m.lado)), tam / Math.max(...ok.map(m => m.sh / m.lado)));
+  return Promise.all(files.map((f, i) => ms[i] ? pintar512(ms[i], k0 / ms[i].lado, tam, true) : f));
 }

@@ -22,3 +22,4 @@ h3{margin:14px 0 4px;font-size:15px}.msg{color:var(--mut);font-size:14px}
 .modos{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 
 #cena{width:100%;background:#dfe7ea;border-radius:8px}
+.mini img{width:36px;height:36px;object-fit:contain;background:#f3f6f8;border-radius:4px;margin-right:4px}.arq{display:flex;flex-direction:column;font-size:12px}

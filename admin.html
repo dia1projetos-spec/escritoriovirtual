@@ -30,10 +30,13 @@
 <small>PNG/JPG/WebP são padronizados em 512×512. GIF é exibido no mesmo quadro; para encaixar, exporte o GIF em quadrado.</small></section>
 
 <section class="card"><h2>Objetos da sala</h2>
-<form id="fo"><input name="nome" placeholder="Nome (ex.: Sofá)" required><input name="arq" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required><button>Cadastrar objeto (ângulo frente)</button></form>
-<form id="fa" style="margin-top:8px"><select name="obj" id="aobj"></select><select name="ang"><option>frente</option><option>direita</option><option>costas</option><option>esquerda</option></select>
-<input name="arq" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required><button>Adicionar ângulo ao objeto</button></form>
-<small>Todos os objetos ficam no mesmo tamanho (margens transparentes são cortadas e a base apoiada no chão). Ao montar a sala você escolhe o ângulo.</small><div id="lo"></div></section>
+<form id="fo"><input name="nome" placeholder="Nome (ex.: Sofá)" required>
+<label class="arq">Frente (obrigatório)<input type="file" name="frente" accept="image/png,image/jpeg,image/webp,image/gif" required></label>
+<label class="arq">Direita<input type="file" name="direita" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+<label class="arq">Costas<input type="file" name="costas" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+<label class="arq">Esquerda<input type="file" name="esquerda" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+<select name="substituir" id="osub"></select><button>Salvar objeto</button></form>
+<small>Envie o mesmo objeto em vários ângulos de uma vez: eles mantêm a mesma proporção. Ao montar a sala, você escolhe o ângulo. Para trocar os ângulos de um objeto, use "Substituir" e envie todos de novo.</small><div id="lo"></div></section>
 
 <section class="card"><h2>Cenários / salas</h2>
 <form id="fc"><input name="nome" placeholder="Nome da sala" required><input name="arq" type="file" accept="image/*" required><button>Enviar cenário</button></form>
@@ -44,25 +47,27 @@ addEventListener("error",e=>{const m=document.getElementById("m");m.textContent=
 addEventListener("unhandledrejection",e=>{document.getElementById("m").textContent="Erro: "+(e.reason&&e.reason.message||e.reason)});
 </script>
 <script type="module">
-import { db, guard, list, upload, normalizar, createUser, doc, addDoc, deleteDoc, collection, updateDoc } from "./js/firebase.js";
+import { db, guard, list, upload, normalizar, normalizarGrupo, createUser, doc, setDoc, addDoc, deleteDoc, collection, updateDoc } from "./js/firebase.js";
 await guard(true);
 const msg = t => m.textContent = t || "";
 async function run(fn) { msg(); try { await fn(); await render(); } catch (e) { msg(e.message); } }
 const row = (col, x, thumb, txt, extra = "") => `<div class="row">${thumb ? `<img src="${thumb}" alt="">` : ""}<span>${txt}</span>${extra}
 <button class="sec" data-t="${col}/${x.id}" style="color:var(--ink)">${x.ativo === false ? "Ativar" : "Desativar"}</button><button class="del" data-d="${col}/${x.id}">Excluir</button></div>`;
-const dados = { users: [], corpos: [], roupas: [], objetos: [] };
+const dados = { users: [], corpos: [], roupas: [], objetos: [], perfis: [] };
 const movs = x => " · mov: " + (Object.keys(x.anims || {}).join(", ") || "nenhum");
 async function render() {
   for (const k of Object.keys(dados)) dados[k] = await list(k);
   const cen = await list("cenarios");
+  for (const u of dados.users) if (!dados.perfis.find(x => x.id === u.id)) await setDoc(doc(db, "perfis", u.id), { nome: u.nome, avatar: u.avatar || {} }); // contatos do computador
   lu.innerHTML = dados.users.map(u => row("users", u, "", `${u.nome} · ${u.email} · ${u.role}`)).join("");
   lb.innerHTML = dados.corpos.map(c => row("corpos", c, c.url, `${c.nome} · ${c.sexo} · ${c.tipo}${movs(c)}`)).join("");
   lr.innerHTML = dados.roupas.map(r => row("roupas", r, r.url, `${r.nome} · ${r.categoria} · ${r.sexo || "todos"}/${r.tipo || "todos"}${movs(r)}`)).join("");
-  lo.innerHTML = dados.objetos.map(o => row("objetos", o, o.url, `${o.nome} · ângulos: ${Object.keys(o.angulos || { frente: 1 }).join(", ")}`)).join("");
+  lo.innerHTML = dados.objetos.map(o => row("objetos", o, "", `${o.nome} · ângulos: ${Object.keys(o.angulos || { frente: 1 }).join(", ")}`,
+    `<span class="mini">${Object.entries(o.angulos || { frente: o.url }).map(([a, u]) => `<img src="${u}" title="${a}" alt="${a}">`).join("")}</span>`)).join("");
+  osub.innerHTML = '<option value="">Novo objeto</option>' + dados.objetos.map(x => `<option value="${x.id}">Substituir: ${x.nome}</option>`).join("");
   lc.innerHTML = cen.map(c => row("cenarios", c, c.url, `${c.nome} · ${c.donoNome ? "sala de " + c.donoNome : "pública"}`,
     `<a href="editor-sala.html?id=${c.id}">Editar sala</a><select data-dono="${c.id}"><option value="">Pública</option>${dados.users.map(u => `<option value="${u.id}"${c.dono === u.id ? " selected" : ""}>${u.nome}</option>`).join("")}</select>`)).join("");
   mitem.innerHTML = dados[mcol.value].map(x => `<option value="${x.id}">${x.nome}</option>`).join("");
-  aobj.innerHTML = dados.objetos.map(x => `<option value="${x.id}">${x.nome}</option>`).join("");
 }
 mcol.onchange = () => mitem.innerHTML = dados[mcol.value].map(x => `<option value="${x.id}">${x.nome}</option>`).join("");
 fu.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(fu)); run(async () => { await createUser(d.email, d.senha, d.nome, d.role); fu.reset(); }); };
@@ -73,15 +78,18 @@ envia(fr, "roupas", ["nome", "categoria", "sexo", "tipo"]);
 fc.onsubmit = e => { e.preventDefault(); const d = new FormData(fc); run(async () => { const url = await upload(d.get("arq")); await addDoc(collection(db, "cenarios"), { nome: d.get("nome"), url, ativo: true }); fc.reset(); }); };
 fm.onsubmit = e => { e.preventDefault(); const d = new FormData(fm);
   run(async () => { const url = await upload(await normalizar(d.get("arq"))); await updateDoc(doc(db, d.get("col"), d.get("item")), { ["anims." + d.get("mov")]: url }); fm.reset(); }); };
-fo.onsubmit = e => { e.preventDefault(); const d = new FormData(fo);
-  run(async () => { const url = await upload(await normalizar(d.get("arq"), { recorte: true })); await addDoc(collection(db, "objetos"), { nome: d.get("nome"), url, angulos: { frente: url }, ativo: true }); fo.reset(); }); };
-fa.onsubmit = e => { e.preventDefault(); const d = new FormData(fa), ang = d.get("ang");
-  run(async () => { const url = await upload(await normalizar(d.get("arq"), { recorte: true })); await updateDoc(doc(db, "objetos", d.get("obj")), { ["angulos." + ang]: url, ...(ang === "frente" ? { url } : {}) }); fa.reset(); }); };
+fo.onsubmit = e => { e.preventDefault(); const d = new FormData(fo), nomes = ["frente", "direita", "costas", "esquerda"];
+  run(async () => {
+    const arqs = nomes.map(n => { const f = d.get(n); return f && f.size ? f : null; }), norm = await normalizarGrupo(arqs), angulos = {};
+    for (let i = 0; i < nomes.length; i++) if (norm[i]) angulos[nomes[i]] = await upload(norm[i]);
+    const dados2 = { nome: d.get("nome"), url: angulos.frente, angulos }, sub = d.get("substituir");
+    if (sub) await updateDoc(doc(db, "objetos", sub), dados2); else await addDoc(collection(db, "objetos"), { ...dados2, ativo: true });
+    fo.reset(); }); };
 document.body.addEventListener("change", e => { const id = e.target.dataset?.dono; if (!id) return;
   const u = dados.users.find(x => x.id === e.target.value); run(() => updateDoc(doc(db, "cenarios", id), { dono: e.target.value || null, donoNome: u?.nome || null })); });
 document.body.addEventListener("click", e => {
   const d = e.target.dataset.d, t = e.target.dataset.t;
-  if (d && confirm("Excluir? (Para usuários, isto remove o acesso; apague também em Authentication, se quiser.)")) run(() => deleteDoc(doc(db, ...d.split("/"))));
+  if (d && confirm("Excluir? (Para usuários, isto remove o acesso; apague também em Authentication, se quiser.)")) run(async () => { const [c, id] = d.split("/"); await deleteDoc(doc(db, c, id)); if (c === "users") await deleteDoc(doc(db, "perfis", id)).catch(() => {}); });
   if (t) run(async () => { const [c, id] = t.split("/"); const it = (await list(c)).find(x => x.id === id); await updateDoc(doc(db, c, id), { ativo: it.ativo === false }); });
 });
 render();
