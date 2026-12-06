@@ -65,3 +65,9 @@ body.imersivo #topo{display:none}
 .vazio{color:var(--mu);text-align:center;padding:20px}
 #aviso{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#b42318;color:#fff;padding:9px 16px;border-radius:10px;z-index:400000;max-width:92vw;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 @media(max-width:720px){#topo .logo,#nome{display:none}#topo{gap:6px;padding:6px 8px}.bt{padding:7px 10px}#online{max-width:100%;order:9;flex-basis:100%}.stack{max-width:60%}#feed{bottom:70px}}
+#btSentar{position:absolute;transform:translate(-50%,-100%);z-index:99996;border:0;border-radius:99px;padding:8px 18px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--ac),#5b8cff);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#btSentar:disabled{background:#475569;cursor:not-allowed}
+.versoes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.vers{background:rgba(255,255,255,.06);border:2px solid transparent;border-radius:14px;padding:8px;cursor:pointer;text-align:center}
+.vers.on{border-color:var(--ac2);box-shadow:0 0 18px rgba(34,211,238,.25)}.vers .stack{width:100%;height:auto;aspect-ratio:1;max-width:none;margin:0 0 6px}
+#jogo{position:relative}

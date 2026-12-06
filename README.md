@@ -43,7 +43,13 @@ Painel admin: cadastra usuários, roupas e cenários. Sem cadastro público.
 - **Computador = objeto na sala.** Ao chegar perto aparece o botão **Acessar**; cada usuário abre o PRÓPRIO computador (mensagens recebidas, escrever, e "Minha sala" para trocar a senha da sala). Coloque um computador em cada sala (no editor de sala ou na sala modelo).
 - **Salas com senha e sala pessoal:** em *Cenários*, escolha o dono e defina a senha (ou use "Definir senha" na linha). Ao cadastrar um usuário, escolha uma *sala modelo* para criar a sala pessoal dele automaticamente (copia fundo, área, portas, pontos de sentar e objetos) e, se quiser, a senha da sala. O dono entra sem senha, o admin também.
   - **Importante:** a senha é conferida no navegador (guardamos só um hash). Ela barra o uso normal, mas quem sabe mexer nas ferramentas do navegador consegue contornar. Para proteção total seria preciso Cloud Functions (plano pago do Firebase).
-- **Avatar:** só muda quando o usuário clica em *Salvar avatar*. "Descartar mudanças" volta ao salvo.
 - **Tela cheia e celular:** botão *Tela cheia* (no iPhone vira modo imersivo, que esconde a barra). Em tela estreita a sala dá zoom e a câmera segue o avatar.
 - **Voz:** botão *Voz* liga o microfone (WebRTC, de pessoa para pessoa). Só ouve/é ouvido quem está na mesma sala, perto, e com a voz ligada; o volume cai com a distância. *Mutar* silencia. O avatar de quem fala acende em verde. Usa servidor STUN público; em algumas redes (corporativas, 4G) pode ser necessário um servidor TURN (`ICE` em `app.html`).
 - Republique `firestore.rules` (nova coleção `voz`; o dono da sala também pode alterar a senha dela).
+
+## Avatares pelo admin, cadeiras e redimensionar objetos
+- **Avatar é do admin.** Em *Avatares das pessoas*, escolha a pessoa, o corpo e crie versões (roupas diferentes). A pessoa só escolhe a versão em *Meu visual*; a escolha fica salva. Para outra versão, repita com a mesma pessoa e o mesmo corpo. Quem ainda não tem avatar criado aqui continua com o avatar antigo.
+- **Cadeiras (assentos):** cadastre o objeto com tipo *Assento*. Ao passar o mouse (ou tocar) aparece "Sentar aqui?". Para a imagem do boneco sentado, use *Enviar imagem de sentado*: escolha a cadeira e o boneco (uma versão de uma pessoa, ou só um corpo), com a imagem no MESMO enquadramento da cadeira. Sem imagem de sentado, o boneco usa a animação "sentar" (ou a imagem normal) por cima da cadeira. Uma cadeira só aceita uma pessoa por vez.
+- **Redimensionar objetos:** ao selecionar um objeto aparecem bolinhas. Cantos mudam o tamanho mantendo a proporção; lados esticam só na horizontal ou só na vertical. "Tamanho padrão" volta ao original.
+- **Tela cheia:** os painéis agora aparecem também em tela cheia.
+- Republique `firestore.rules` (nova coleção `avatares`; o usuário não edita mais o próprio avatar).

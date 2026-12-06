@@ -7,7 +7,7 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || admin());
       allow create, delete: if admin();
-      allow update: if admin() || (request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['avatar']));
+      allow update: if admin();
     }
     match /perfis/{uid} { allow read: if logado(); allow write: if logado() && (request.auth.uid == uid || admin()); }
     match /presenca/{uid} { allow read: if logado(); allow write: if logado() && request.auth.uid == uid; }
@@ -19,6 +19,7 @@ service cloud.firestore {
       allow create: if logado() && request.resource.data.de == request.auth.uid;
       allow read, delete: if logado() && resource.data.para == request.auth.uid;
     }
+    match /avatares/{uid} { allow read: if logado(); allow write: if admin(); }
     match /corpos/{id}   { allow read: if logado(); allow write: if admin(); }
     match /roupas/{id}   { allow read: if logado(); allow write: if admin(); }
     match /objetos/{id}  { allow read: if logado(); allow write: if admin(); }

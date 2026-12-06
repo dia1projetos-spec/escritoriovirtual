@@ -2,8 +2,13 @@
 [hidden]{display:none!important}
 #cena{position:relative;aspect-ratio:16/9;overflow:hidden;cursor:pointer;user-select:none;touch-action:manipulation}
 #cena>img,#cena svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.ob{position:absolute;width:16%;aspect-ratio:1;transform:translate(-50%,-100%);pointer-events:none}
-.ob img{width:100%;height:100%;object-fit:contain;object-position:center bottom;display:block;pointer-events:none}
+.ob{position:absolute;transform:translate(-50%,-100%);pointer-events:none}
+.ob img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;pointer-events:none}
+.ob .sent{z-index:2}
+.ob.assento{pointer-events:auto;cursor:pointer}
+.h{position:absolute;width:11px;height:11px;margin:-6px 0 0 -6px;background:#fff;border:2px solid #22d3ee;border-radius:3px;z-index:5;touch-action:none}
+.h[data-h=nw]{left:0;top:0;cursor:nwse-resize}.h[data-h=n]{left:50%;top:0;cursor:ns-resize}.h[data-h=ne]{left:100%;top:0;cursor:nesw-resize}.h[data-h=e]{left:100%;top:50%;cursor:ew-resize}
+.h[data-h=se]{left:100%;top:100%;cursor:nwse-resize}.h[data-h=s]{left:50%;top:100%;cursor:ns-resize}.h[data-h=sw]{left:0;top:100%;cursor:nesw-resize}.h[data-h=w]{left:0;top:50%;cursor:ew-resize}
 #obj.editando .ob{pointer-events:auto;cursor:grab;touch-action:none}
 .ob.sel{outline:2px dashed #22d3ee;outline-offset:2px}
 .barra-obj{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:10px;background:rgba(10,14,30,.9);z-index:99998;cursor:default}

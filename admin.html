@@ -23,6 +23,13 @@
 <div class="grade6"><label class="arq">Homem · magro<input type="file" name="homem_magro" accept="image/png,image/jpeg,image/webp,image/gif"></label><label class="arq">Homem · médio<input type="file" name="homem_medio" accept="image/png,image/jpeg,image/webp,image/gif"></label><label class="arq">Homem · gordo<input type="file" name="homem_gordo" accept="image/png,image/jpeg,image/webp,image/gif"></label><label class="arq">Mulher · magra<input type="file" name="mulher_magro" accept="image/png,image/jpeg,image/webp,image/gif"></label><label class="arq">Mulher · média<input type="file" name="mulher_medio" accept="image/png,image/jpeg,image/webp,image/gif"></label><label class="arq">Mulher · gorda<input type="file" name="mulher_gordo" accept="image/png,image/jpeg,image/webp,image/gif"></label></div><button>Salvar roupa</button></form>
 <small>Cadastre a roupa <b>uma vez</b> e envie a versão desenhada para cada corpo. O sistema usa automaticamente a versão do corpo do usuário; se não houver versão para aquele corpo, a peça simplesmente não aparece para ele. Para completar uma roupa depois, escolha "Completar" e envie só as versões novas.</small><div id="lr"></div></section>
 
+<section class="card"><h2>Avatares das pessoas</h2>
+<form id="fav"><select name="usuario" id="avu"></select><select name="corpo" id="avc"></select>
+<input name="nome" placeholder="Nome da versão (ex.: Social)" required>
+<select name="calca" id="avr_calca"></select><select name="camisa" id="avr_camisa"></select><select name="sapato" id="avr_sapato"></select><select name="cabelo" id="avr_cabelo"></select>
+<button>Salvar versão</button></form>
+<small>Você define o corpo de cada pessoa e cria as versões (roupas diferentes). A pessoa só escolhe entre as versões que você criar. Para adicionar outra versão, escolha a mesma pessoa e o mesmo corpo.</small><div id="lav"></div></section>
+
 <section class="card"><h2>Movimentos (animações)</h2>
 <form id="fm"><select name="col" id="mcol"><option value="corpos">Corpo</option><option value="roupas">Roupa</option></select><select name="item" id="mitem"></select><select name="var" id="mvar" hidden><option value="homem_magro">Homem · magro</option><option value="homem_medio">Homem · médio</option><option value="homem_gordo">Homem · gordo</option><option value="mulher_magro">Mulher · magra</option><option value="mulher_medio">Mulher · média</option><option value="mulher_gordo">Mulher · gorda</option></select>
 <select name="mov"><option value="parado">Parado</option><option value="andar">Andar</option><option value="sentar">Sentar</option></select>
@@ -35,9 +42,12 @@
 <label class="arq">Direita<input type="file" name="direita" accept="image/png,image/jpeg,image/webp,image/gif"></label>
 <label class="arq">Costas<input type="file" name="costas" accept="image/png,image/jpeg,image/webp,image/gif"></label>
 <label class="arq">Esquerda<input type="file" name="esquerda" accept="image/png,image/jpeg,image/webp,image/gif"></label>
-<select name="tipo"><option value="movel">Móvel / estrutura</option><option value="decorativo">Decorativo (pode ficar em cima de outros)</option><option value="eletronico">Eletrônico / computador (mostra "Acessar")</option></select>
+<select name="tipo"><option value="movel">Móvel / estrutura</option><option value="decorativo">Decorativo (pode ficar em cima de outros)</option><option value="eletronico">Eletrônico / computador (mostra "Acessar")</option><option value="assento">Assento (cadeira, sofá: o boneco pode sentar)</option></select>
 <select name="substituir" id="osub"></select><button>Salvar objeto</button></form>
-<small>Envie o mesmo objeto em vários ângulos de uma vez: eles mantêm a mesma proporção. Ao montar a sala, você escolhe o ângulo. Para trocar os ângulos de um objeto, use "Substituir" e envie todos de novo.</small><div id="lo"></div></section>
+<small>Envie o mesmo objeto em vários ângulos de uma vez: eles mantêm a mesma proporção. Ao montar a sala, você escolhe o ângulo. Para trocar os ângulos de um objeto, use "Substituir" e envie todos de novo.</small><form id="fs" style="margin-top:10px"><select name="obj" id="sobj"></select><select name="boneco" id="sbon"></select>
+<input type="file" name="arq" accept="image/png,image/jpeg,image/webp,image/gif" required><button>Enviar imagem de sentado</button></form>
+<small>Imagem do boneco <b>sentado nesta cadeira</b>, desenhada no mesmo enquadramento (mesmo tamanho de imagem) da cadeira. Ela é alinhada pela cadeira, então funciona em qualquer tamanho que a pessoa colocar. Escolha a versão de uma pessoa (com a roupa) ou só um corpo.</small>
+<div id="lo"></div></section>
 
 <section class="card"><h2>Cenários / salas</h2>
 <form id="fc"><input name="nome" placeholder="Nome da sala" required><input name="arq" type="file" accept="image/*" required><select name="dono" id="cdono"></select><input name="senha" type="password" placeholder="Senha (opcional)"><button>Enviar cenário</button></form>
@@ -48,13 +58,14 @@ addEventListener("error",e=>{const m=document.getElementById("m");m.textContent=
 addEventListener("unhandledrejection",e=>{document.getElementById("m").textContent="Erro: "+(e.reason&&e.reason.message||e.reason)});
 </script>
 <script type="module">
+import { ORDEM, camada, camadasDe, resolver, idCurto } from "./js/avatar.js";
 import { db, guard, list, upload, normalizar, normalizarGrupo, hashSenha, novoId, createUser, doc, setDoc, addDoc, deleteDoc, collection, updateDoc } from "./js/firebase.js";
 await guard(true);
 const msg = t => m.textContent = t || "";
 async function run(fn) { msg(); try { await fn(); await render(); } catch (e) { msg(e.message); } }
 const row = (col, x, thumb, txt, extra = "") => `<div class="row">${thumb ? `<img src="${thumb}" alt="">` : ""}<span>${txt}</span>${extra}
 <button class="sec" data-t="${col}/${x.id}" style="color:var(--ink)">${x.ativo === false ? "Ativar" : "Desativar"}</button><button class="del" data-d="${col}/${x.id}">Excluir</button></div>`;
-const dados = { users: [], corpos: [], roupas: [], objetos: [], perfis: [] }, TIPOS = { movel: "móvel", decorativo: "decorativo", eletronico: "eletrônico" };
+const dados = { users: [], corpos: [], roupas: [], objetos: [], perfis: [], avatares: [] }, TIPOS = { movel: "móvel", decorativo: "decorativo", eletronico: "eletrônico", assento: "assento" };
 let modelos = [];
 const movs = x => " · mov: " + (Object.keys(x.anims || {}).join(", ") || "nenhum");
 async function render() {
@@ -68,7 +79,7 @@ async function render() {
     const info = ks.length ? ks.map(k => nm(k) + (Object.keys(r.variantes[k].anims || {}).length ? " (" + Object.keys(r.variantes[k].anims).join("/") + ")" : "")).join(", ") : `${r.sexo || "todos"}/${r.tipo || "todos"}${movs(r)}`;
     return row("roupas", r, ks.length ? "" : r.url, `${r.nome} · ${r.categoria} · ${info}`, mini); }).join("");
   ralvo.innerHTML = '<option value="">Nova roupa</option>' + dados.roupas.map(x => `<option value="${x.id}">Completar: ${x.nome}</option>`).join("");
-  lo.innerHTML = dados.objetos.map(o => row("objetos", o, "", `${o.nome} · ${TIPOS[o.tipo || "movel"]} · ângulos: ${Object.keys(o.angulos || { frente: 1 }).join(", ")}`,
+  lo.innerHTML = dados.objetos.map(o => row("objetos", o, "", `${o.nome} · ${TIPOS[o.tipo || "movel"]} · ângulos: ${Object.keys(o.angulos || { frente: 1 }).join(", ")}${o.sentados ? " · sentado: " + Object.keys(o.sentados).length : ""}`,
     `<span class="mini">${Object.entries(o.angulos || { frente: o.url }).map(([a, u]) => `<img src="${u}" title="${a}" alt="${a}">`).join("")}</span>`)).join("");
   osub.innerHTML = '<option value="">Novo objeto</option>' + dados.objetos.map(x => `<option value="${x.id}">Substituir: ${x.nome}</option>`).join("");
   modelos = cen;
@@ -77,6 +88,14 @@ async function render() {
      <input type="password" data-sp="${c.id}" placeholder="senha" style="width:100px"><button class="sec" style="color:var(--ink)" data-setp="${c.id}">Definir senha</button>${c.senhaHash ? `<button class="sec" style="color:var(--ink)" data-rmp="${c.id}">Tirar senha</button>` : ""}`)).join("");
   umodelo.innerHTML = '<option value="">Sem sala pessoal</option>' + cen.map(c => `<option value="${c.id}">Sala pessoal a partir de: ${c.nome}</option>`).join("");
   cdono.innerHTML = '<option value="">Sala pública</option>' + dados.users.map(u => `<option value="${u.id}">Dono: ${u.nome}</option>`).join("");
+  lav.innerHTML = dados.avatares.map(a => { const u = dados.users.find(x => x.id === a.id), c = dados.corpos.find(x => x.id === a.corpo);
+    const vs = (a.versoes || []).map(v => `<span class="v"><span class="mini2">${camadasDe(resolver(a, v.id, dados.corpos), dados.corpos, dados.roupas).map(l => `<img src="${l.url}" alt="">`).join("")}</span><small>${v.nome}</small><button class="del" data-delv="${a.id}|${v.id}">x</button></span>`).join("");
+    return `<div class="row"><span><b>${u?.nome || a.id}</b> · ${c ? c.sexo + " " + c.tipo : "corpo removido"}</span>${vs}<button class="del" data-dela="${a.id}">Excluir avatar</button></div>`; }).join("");
+  avu.innerHTML = dados.users.map(u => `<option value="${u.id}">${u.nome}</option>`).join("");
+  avc.innerHTML = dados.corpos.map(c => `<option value="${c.id}">${c.nome} (${c.sexo} ${c.tipo})</option>`).join("");
+  preencherRoupas();
+  sobj.innerHTML = dados.objetos.filter(o => o.tipo === "assento").map(o => `<option value="${o.id}">${o.nome}</option>`).join("") || "<option value=''>Cadastre um objeto do tipo assento</option>";
+  sbon.innerHTML = dados.avatares.flatMap(a => (a.versoes || []).map(v => `<option value="${a.id}__${v.id}">${dados.users.find(x => x.id === a.id)?.nome || a.id} · ${v.nome}</option>`)).join("") + dados.corpos.map(c => `<option value="corpo__${c.id}">Corpo: ${c.nome} (qualquer roupa)</option>`).join("");
   mitem.innerHTML = dados[mcol.value].map(x => `<option value="${x.id}">${x.nome}</option>`).join("");
 }
 mcol.onchange = () => { mitem.innerHTML = dados[mcol.value].map(x => `<option value="${x.id}">${x.nome}</option>`).join(""); mvar.hidden = mcol.value !== "roupas"; };
@@ -111,11 +130,34 @@ fm.onsubmit = e => { e.preventDefault(); const d = new FormData(fm), col = d.get
     const url = await upload(await normalizar(d.get("arq"))); await updateDoc(doc(db, col, id), { [caminho]: url }); fm.reset(); }); };
 fo.onsubmit = e => { e.preventDefault(); const d = new FormData(fo), nomes = ["frente", "direita", "costas", "esquerda"];
   run(async () => {
-    const arqs = nomes.map(n => { const f = d.get(n); return f && f.size ? f : null; }), norm = await normalizarGrupo(arqs), angulos = {};
+    const arqs = nomes.map(n => { const f = d.get(n); return f && f.size ? f : null; }), norm = d.get("tipo") === "assento" ? await Promise.all(arqs.map(f => f && normalizar(f))) : await normalizarGrupo(arqs), angulos = {};
     for (let i = 0; i < nomes.length; i++) if (norm[i]) angulos[nomes[i]] = await upload(norm[i]);
     const dados2 = { nome: d.get("nome"), tipo: d.get("tipo"), url: angulos.frente, angulos }, sub = d.get("substituir");
     if (sub) await updateDoc(doc(db, "objetos", sub), dados2); else await addDoc(collection(db, "objetos"), { ...dados2, ativo: true });
     fo.reset(); }); };
+function preencherRoupas() {
+  const c = dados.corpos.find(x => x.id === avc.value), a = c && { sexo: c.sexo, tipo: c.tipo };
+  ORDEM.forEach(k => { document.getElementById("avr_" + k).innerHTML = `<option value="">${{ calca: "Calça", camisa: "Camisa", sapato: "Sapato", cabelo: "Cabelo" }[k]}: nenhuma</option>` +
+    dados.roupas.filter(r => r.categoria === k && a && camada(r, a)).map(r => `<option value="${r.id}">${r.nome}</option>`).join(""); });
+}
+avc.onchange = preencherRoupas;
+avu.onchange = () => { const a = dados.avatares.find(x => x.id === avu.value); if (a) { avc.value = a.corpo; preencherRoupas(); } };
+fav.onsubmit = e => { e.preventDefault(); const d = new FormData(fav);
+  run(async () => {
+    const uid = d.get("usuario"), corpo = d.get("corpo"); if (!uid || !corpo) throw new Error("Escolha a pessoa e o corpo.");
+    const roupas = {}; ORDEM.forEach(k => { if (d.get(k)) roupas[k] = d.get(k); });
+    let a = dados.avatares.find(x => x.id === uid);
+    if (a && a.corpo !== corpo) { if (!confirm("Esta pessoa já tem avatar com outro corpo. Trocar o corpo apaga as versões antigas. Continuar?")) return; a = null; }
+    await setDoc(doc(db, "avatares", uid), { corpo, versoes: [...(a?.versoes || []), { id: idCurto(), nome: d.get("nome").trim(), roupas }] }); fav.reset(); }); };
+fs.onsubmit = e => { e.preventDefault(); const d = new FormData(fs);
+  run(async () => { if (!d.get("obj") || !d.get("boneco")) throw new Error("Escolha o assento e o boneco.");
+    const url = await upload(await normalizar(d.get("arq"))); await updateDoc(doc(db, "objetos", d.get("obj")), { ["sentados." + d.get("boneco")]: url }); fs.reset(); }); };
+document.body.addEventListener("click", e => {
+  const dv = e.target.dataset.delv, da = e.target.dataset.dela;
+  if (dv && confirm("Excluir esta versão?")) { const [uid, vid] = dv.split("|"), a = dados.avatares.find(x => x.id === uid);
+    run(() => setDoc(doc(db, "avatares", uid), { corpo: a.corpo, versoes: a.versoes.filter(v => v.id !== vid) })); }
+  if (da && confirm("Excluir o avatar desta pessoa?")) run(() => deleteDoc(doc(db, "avatares", da)));
+});
 document.body.addEventListener("change", e => { const id = e.target.dataset?.dono; if (!id) return;
   const u = dados.users.find(x => x.id === e.target.value); run(() => updateDoc(doc(db, "cenarios", id), { dono: e.target.value || null, donoNome: u?.nome || null })); });
 document.body.addEventListener("click", e => {
@@ -126,7 +168,7 @@ document.body.addEventListener("click", e => {
 });
 document.body.addEventListener("click", e => {
   const d = e.target.dataset.d, t = e.target.dataset.t;
-  if (d && confirm("Excluir? (Para usuários, isto remove o acesso; apague também em Authentication, se quiser.)")) run(async () => { const [c, id] = d.split("/"); await deleteDoc(doc(db, c, id)); if (c === "users") await deleteDoc(doc(db, "perfis", id)).catch(() => {}); });
+  if (d && confirm("Excluir? (Para usuários, isto remove o acesso; apague também em Authentication, se quiser.)")) run(async () => { const [c, id] = d.split("/"); await deleteDoc(doc(db, c, id)); if (c === "users") { await deleteDoc(doc(db, "perfis", id)).catch(() => {}); await deleteDoc(doc(db, "avatares", id)).catch(() => {}); } });
   if (t) run(async () => { const [c, id] = t.split("/"); const it = (await list(c)).find(x => x.id === id); await updateDoc(doc(db, c, id), { ativo: it.ativo === false }); });
 });
 render();
