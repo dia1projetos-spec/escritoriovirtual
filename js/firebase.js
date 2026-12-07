@@ -40,7 +40,7 @@ export const list = async n => (await getDocs(collection(db, n))).docs.map(d => 
 
 export async function upload(file) {
   const f = new FormData(); f.append("file", file, file.name || "img.png"); f.append("upload_preset", CLOUD.preset);
-  const r = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD.name}/image/upload`, { method: "POST", body: f });
+  const r = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD.name}/auto/upload`, { method: "POST", body: f });
   const j = await r.json();
   if (!j.secure_url) throw new Error(j.error?.message || "Falha no upload");
   return j.secure_url;
@@ -69,10 +69,24 @@ export const novoId = () => crypto.randomUUID ? crypto.randomUUID() : Math.rando
 // Força as imagens estáticas (PNG/JPG/WebP) a terem exatamente o mesmo tamanho (512x512).
 // GIF/SVG seguem como enviados (o jogo os exibe no mesmo quadro quadrado).
 const estatica = f => /^image\/(png|jpe?g|webp)$/.test(f.type);
+// Apaga (deixa transparente) o fundo liso que toca as bordas da imagem. Só age se os 4 cantos têm a mesma cor.
+function tirarFundo(ctx, W, H, tol = 40) {
+  const img = ctx.getImageData(0, 0, W, H), d = img.data, at = (x, y) => (y * W + x) * 4;
+  const cantos = [[0, 0], [W - 1, 0], [0, H - 1], [W - 1, H - 1]].map(([x, y]) => [d[at(x, y)], d[at(x, y) + 1], d[at(x, y) + 2]]);
+  const dif = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  if (cantos.some(c => dif(c, cantos[0]) > tol)) return;
+  const bg = cantos[0], visto = new Uint8Array(W * H), pilha = [];
+  const tenta = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H || visto[y * W + x]) return; const i = at(x, y);
+    if (dif([d[i], d[i + 1], d[i + 2]], bg) > tol) return; visto[y * W + x] = 1; pilha.push(x, y); };
+  for (let x = 0; x < W; x++) { tenta(x, 0); tenta(x, H - 1); } for (let y = 0; y < H; y++) { tenta(0, y); tenta(W - 1, y); }
+  while (pilha.length) { const y = pilha.pop(), x = pilha.pop(); d[at(x, y) + 3] = 0; tenta(x + 1, y); tenta(x - 1, y); tenta(x, y + 1); tenta(x, y - 1); }
+  ctx.putImageData(img, 0, 0);
+}
 async function medir(file, recorte) {
   const bmp = await createImageBitmap(file);
   const c0 = document.createElement("canvas"); c0.width = bmp.width; c0.height = bmp.height;
   const x0 = c0.getContext("2d", { willReadFrequently: true }); x0.drawImage(bmp, 0, 0);
+  if (file.type === "image/jpeg") tirarFundo(x0, bmp.width, bmp.height); // JPG não tem transparência: remove o fundo liso das bordas
   let [sx, sy, sw, sh] = [0, 0, bmp.width, bmp.height];
   if (recorte) { // corta as margens transparentes
     const { data } = x0.getImageData(0, 0, bmp.width, bmp.height); let a = bmp.width, b = bmp.height, c = -1, d = -1;

@@ -3,7 +3,7 @@
 <body class="jogo">
 <script>
 const mostrar=t=>{const b=document.getElementById("aviso");if(b){b.hidden=false;b.textContent=t}};
-addEventListener("error",e=>mostrar("Erro: "+(e.message||"não carregou "+(e.target&&(e.target.src||e.target.href)))),true);
+addEventListener("error",e=>{ if (e.target && e.target.tagName === "VIDEO") return; mostrar("Erro: "+(e.message||"não carregou "+(e.target&&(e.target.src||e.target.href))))},true);
 addEventListener("unhandledrejection",e=>mostrar("Erro: "+(e.reason&&e.reason.message||e.reason)));
 </script>
 <!-- Tudo (painéis, janelas, avisos) fica DENTRO de #jogo para continuar visível em tela cheia -->
@@ -26,12 +26,9 @@ addEventListener("unhandledrejection",e=>mostrar("Erro: "+(e.reason&&e.reason.me
 <p class="msgx">Toque num objeto abaixo para colocá-lo na sala. Arraste para mover, puxe as bolinhas para aumentar/diminuir, e toque nele para trocar o ângulo ou excluir. Objetos decorativos ficam em cima de outros (ex.: um vaso sobre a mesa).</p>
 <div class="items" id="paleta"></div><p><button class="bt" id="salvarSala">Salvar e sair</button></p></aside>
 
-<div class="modal" id="pc" hidden><div class="janela"><div class="barra-pc"><span>Meu computador</span><button class="bt sec" id="pcx">Fechar</button></div>
-<div class="abas"><button class="bt on" data-aba="msgs">Mensagens</button><button class="bt sec" data-aba="env">Escrever</button><button class="bt sec" data-aba="sala" id="abaSala" hidden>Minha sala</button></div>
-<div class="corpo-pc"><div id="aMsgs"></div>
-<div id="aEnv" hidden><select id="dest"></select><textarea id="txt" maxlength="500" placeholder="Escreva sua mensagem…"></textarea><button class="bt" id="enviar">Enviar</button> <span id="envok" class="msgx"></span></div>
-<div id="aSala" hidden><p class="msgx">Defina uma senha para quem quiser entrar na sua sala. Você entra sempre sem senha.</p><select id="selSala"></select>
-<input id="novaSenha" type="password" placeholder="Nova senha (mín. 4 caracteres)" autocomplete="new-password"><button class="bt" id="salvarSenha">Salvar senha</button> <button class="bt sec" id="tirarSenha">Remover senha</button> <p id="senhaOk" class="msgx"></p></div></div></div></div>
+<div class="modal" id="pc" hidden></div>
+
+<div id="transicao" hidden><video id="vidT" playsinline></video><button class="bt sec" id="pularT" type="button">Pular</button></div>
 
 <div class="modal" id="pw" hidden><div class="janela" style="width:min(380px,100%)"><div class="barra-pc"><span id="pwTit">Sala protegida</span></div>
 <form class="corpo-pc" id="pwForm"><input id="pwIn" type="password" placeholder="Senha da sala" autocomplete="off"><p id="pwMsg" class="msgx"></p><button class="bt">Entrar</button> <button class="bt sec" type="button" id="pwCancel">Cancelar</button></form></div></div>
@@ -40,7 +37,8 @@ addEventListener("unhandledrejection",e=>mostrar("Erro: "+(e.reason&&e.reason.me
 <script type="module">
 import { auth, db, guard, list, signOut, doc, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, urlDe, hashSenha } from "./js/firebase.js";
 import { editorObjetos, srcObj, ehPC, BOX_H } from "./js/objetos.js";
-import { camadasDe, resolver } from "./js/avatar.js";
+import { versoesDe, escolhida } from "./js/avatar.js";
+import { criarPc } from "./js/pc.js";
 const R = .2, RV = .3;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const me = await guard(), meuNome = me.nome || me.email;
@@ -48,23 +46,22 @@ nome.textContent = meuNome; adm.hidden = me.role !== "admin";
 sair.onclick = async () => { try { await deleteDoc(doc(db, "presenca", me.uid)); } catch {} await signOut(auth); location.href = "index.html"; };
 
 const faltam = [], seguro = n => list(n).catch(() => { faltam.push(n); return []; });
-const corpos_ = (await seguro("corpos")).filter(c => c.ativo !== false);
-const roupas = (await seguro("roupas")).filter(r => r.ativo !== false);
 const salas = (await seguro("cenarios")).filter(c => c.ativo !== false);
 const objs = Object.fromEntries((await seguro("objetos")).filter(o => o.ativo !== false).map(o => [o.id, o]));
 let defs = Object.fromEntries((await seguro("avatares")).map(x => [x.id, x]));
 let perfis = Object.fromEntries((await seguro("perfis")).map(x => [x.id, x])), rp = false;
 if (faltam.length) { aviso.hidden = false; aviso.textContent = "Sem permissão para ler: " + faltam.join(", ") + ". Publique o firestore.rules novo (do ZIP) no Firebase → Firestore → Regras."; }
 
-// ---------- Avatar: criado pelo admin; a pessoa só escolhe a versão ----------
-const avatarDe = id => { const d = defs[id]; if (d) return resolver(d, perfis[id]?.versao, corpos_); return id === me.uid ? (perfis[id]?.avatar || me.avatar) : perfis[id]?.avatar; };
-const layersDe = a => camadasDe(a, corpos_, roupas);
-const foto = (a, n = "?") => { const l = layersDe(a);
-  return `<div class="foto">${l.length ? `<div class="f">${l.map(r => `<img src="${urlDe(r, "parado")}" alt="">`).join("")}</div>` : `<span class="ini">${esc((n || "?")[0])}</span>`}</div>`; };
+// ---------- Avatar: personagem completo criado pelo admin; a pessoa só escolhe a versão ----------
+const avatarDe = id => escolhida(Object.values(defs), id, perfis[id]?.escolha);
+const layersDe = a => a ? [a] : [];
+const chaveAv = a => a ? a.chave + a.url : "";
+const foto = (a, n = "?") => a ? `<div class="foto"><div class="f"><img src="${urlDe(a, "parado")}" alt=""></div></div>` : `<div class="foto"><span class="ini">${esc((n || "?")[0])}</span></div>`;
+const foto2 = (uid, n) => foto(avatarDe(uid), n);
 const gravarPerfil = () => setDoc(doc(db, "perfis", me.uid), { nome: meuNome }, { merge: true }).catch(() => {});
 gravarPerfil();
 if (me.role === "admin") try {
-  for (const u of await list("users")) if (!perfis[u.id]) { const x = { nome: u.nome, avatar: u.avatar || {} }; await setDoc(doc(db, "perfis", u.id), x); perfis[u.id] = { id: u.id, ...x }; }
+  for (const u of await list("users")) if (!perfis[u.id]) { const x = { nome: u.nome }; await setDoc(doc(db, "perfis", u.id), x); perfis[u.id] = { id: u.id, ...x }; }
 } catch {}
 setInterval(async () => {
   const [l, a] = await Promise.all([list("perfis").catch(() => null), list("avatares").catch(() => null)]);
@@ -74,17 +71,16 @@ setInterval(async () => {
 btAv.onclick = () => { listarVersoes(); gav.hidden = !gav.hidden; gobj.hidden = true; };
 gavx.onclick = () => { gav.hidden = true; };
 function listarVersoes() {
-  const d = defs[me.uid];
-  if (!d) { gavinfo.textContent = "O administrador ainda não definiu um avatar para você."; versoes.innerHTML = ""; return; }
-  const atual = resolver(d, perfis[me.uid]?.versao, corpos_)?.versao;
-  gavinfo.textContent = (d.versoes || []).length > 1 ? "Escolha a versão do seu personagem. Ela fica salva até você trocar." : "Este é o seu personagem.";
-  versoes.innerHTML = (d.versoes || []).map(v => { const lay = camadasDe(resolver(d, v.id, corpos_), corpos_, roupas);
-    return `<button class="vers${v.id === atual ? " on" : ""}" data-v="${v.id}"><div class="stack">${lay.map(r => `<img src="${urlDe(r, "parado")}" alt="">`).join("")}</div><span>${esc(v.nome)}</span></button>`; }).join("");
+  const vs = versoesDe(Object.values(defs), me.uid);
+  if (!vs.length) { gavinfo.textContent = "O administrador ainda não definiu um avatar para você."; versoes.innerHTML = ""; return; }
+  const atual = escolhida(Object.values(defs), me.uid, perfis[me.uid]?.escolha)?.chave;
+  gavinfo.textContent = vs.length > 1 ? "Escolha a versão do seu personagem. Ela fica salva até você trocar." : "Este é o seu personagem.";
+  versoes.innerHTML = vs.map(v => `<button class="vers${v.chave === atual ? " on" : ""}" data-v="${v.chave}"><div class="stack"><img src="${urlDe(v, "parado")}" alt=""></div><span>${esc(v.avatarNome)} · ${esc(v.nome)}</span></button>`).join("");
 }
 versoes.onclick = async e => {
   const b = e.target.closest("[data-v]"); if (!b) return;
-  perfis[me.uid] = { ...(perfis[me.uid] || {}), versao: b.dataset.v }; eu._k = ""; listarVersoes();
-  try { await setDoc(doc(db, "perfis", me.uid), { nome: meuNome, versao: b.dataset.v }, { merge: true }); notificar("Visual atualizado."); }
+  perfis[me.uid] = { ...(perfis[me.uid] || {}), escolha: b.dataset.v }; eu._k = ""; listarVersoes();
+  try { await setDoc(doc(db, "perfis", me.uid), { nome: meuNome, escolha: b.dataset.v }, { merge: true }); notificar("Visual atualizado."); }
   catch (er) { notificar("Não consegui salvar: " + er.message); }
 };
 
@@ -104,7 +100,7 @@ function falar(el, quem, texto) {
   while (feed.children.length > 5) feed.firstChild.remove(); setTimeout(() => f.remove(), 8000);
 }
 const eu = criarAv(meuNome, true);
-if (!defs[me.uid] && !(perfis[me.uid]?.avatar?.corpo || me.avatar?.corpo)) notificar("O administrador ainda não definiu o seu avatar.");
+if (!versoesDe(Object.values(defs), me.uid).length) notificar("O administrador ainda não definiu o seu avatar.");
 
 // ---------- Tamanho da cena, câmera e tela cheia ----------
 let cw = 0, camOn = false, camX = null, editando = false;
@@ -138,7 +134,7 @@ let S = null, p = { x: .5, y: .8, tx: .5, ty: .8 }, st = "parado", flip = 1, sen
 let sentadoEm = null, sentarEm = null, alvoSent = null, tSent = 0;
 let outros = {}, todos = {}, ultPub = 0, meuMsg = { msg: "", msgTs: 0 }, pcPerto = null;
 // Imagem do "boneco sentado nesta cadeira": por versão da pessoa, ou por corpo
-const sentadoUrl = (d, uid) => { const a = avatarDe(uid); return d?.sentados?.[`${uid}__${a?.versao}`] || d?.sentados?.[`corpo__${a?.corpo}`] || null; };
+const sentadoUrl = (d, uid) => d?.sentados?.[avatarDe(uid)?.chave] || null;
 const ocupante = id => { if (sentadoEm === id) return me.uid; const t = Date.now(); return Object.keys(todos).find(u => u !== me.uid && todos[u].cad === id && todos[u].sala === S?.id && t - todos[u].ts < 25000) || null; };
 const sobrepor = o => { const d = objs[o.ref]; if (d?.tipo !== "assento") return null; const u = ocupante(o.id); return u ? sentadoUrl(d, u) : null; };
 const ed = editorObjetos({ cena, cont: obj, lista: [], catalogo: objs, aoMudar: () => {}, sobrepor });
@@ -175,7 +171,17 @@ function pedirSenha(s) {
 async function irPara(id) {
   const s = salas.find(x => x.id === id); if (!s || perguntando || (S && s.id === S.id)) { if (S) sala.value = S.id; return; }
   if (precisaSenha(s)) { perguntando = true; const okk = await pedirSenha(s); perguntando = false; if (!okk) { if (S) sala.value = S.id; return; } }
+  if (s.transicao) { perguntando = true; await tocarTransicao(s.transicao); perguntando = false; }   // vídeo de transição (opcional)
   sala.value = s.id; entrar(s.id);
+}
+function tocarTransicao(url) {
+  return new Promise(res => {
+    transicao.hidden = false; let fim = false, tm2 = null;
+    const f = () => { if (fim) return; fim = true; clearTimeout(tm); clearTimeout(tm2); vidT.pause(); vidT.removeAttribute("src"); vidT.load(); transicao.hidden = true; res(); };
+    const tm = setTimeout(f, 20000); tm2 = setTimeout(f, 5000);          // não trava se o vídeo não carregar
+    vidT.onended = f; vidT.onerror = f; vidT.onplaying = () => clearTimeout(tm2); pularT.onclick = f;
+    vidT.src = url; vidT.muted = false; vidT.play().catch(() => { vidT.muted = true; vidT.play().catch(f); });
+  });
 }
 const rotulo = s => esc(s.nome) + (s.dono === me.uid ? " (minha sala)" : s.donoNome ? " (sala de " + esc(s.donoNome) + ")" : "") + (s.senhaHash && s.dono !== me.uid ? " · com senha" : "");
 sala.innerHTML = salas.map(s => `<option value="${s.id}">${rotulo(s)}</option>`).join("") || "<option>Nenhuma sala disponível</option>";
@@ -247,42 +253,17 @@ chatf.onsubmit = e => {
 
 // ---------- Computador (objeto na sala) ----------
 let msgs = [], primeira = true;
-function abrirPc() { pc.hidden = false; (async () => {
-  perfis = { ...perfis, ...Object.fromEntries((await seguro("perfis")).map(x => [x.id, x])) }; listarMsgs();
-  dest.innerHTML = Object.entries(perfis).filter(([id]) => id !== me.uid).map(([id, x]) => `<option value="${id}">${esc(x.nome)}</option>`).join("") || "<option value=''>Nenhum outro usuário cadastrado ainda</option>";
-  const minhas = salas.filter(s => s.dono === me.uid); abaSala.hidden = !minhas.length;
-  selSala.innerHTML = minhas.map(s => `<option value="${s.id}">${esc(s.nome)}${s.senhaHash ? " (com senha)" : " (sem senha)"}</option>`).join(""); })(); }
-acessar.onclick = e => { e.stopPropagation(); abrirPc(); };
-pcx.onclick = () => pc.hidden = true;
-document.querySelectorAll("[data-aba]").forEach(b => b.onclick = () => {
-  document.querySelectorAll("[data-aba]").forEach(x => x.className = "bt " + (x === b ? "on" : "sec"));
-  aMsgs.hidden = b.dataset.aba !== "msgs"; aEnv.hidden = b.dataset.aba !== "env"; aSala.hidden = b.dataset.aba !== "sala"; });
-function listarMsgs() {
-  aMsgs.innerHTML = msgs.map(m => `<div class="msg">${foto(avatarDe(m.de), m.deNome)}<div><b>${esc(m.deNome)}</b><small>${new Date(m.ts).toLocaleString("pt-BR")}</small><p>${esc(m.texto)}</p></div><button class="bt del" data-x="${m.id}">Excluir</button></div>`).join("") || '<p class="vazio">Nenhuma mensagem.</p>';
-}
-aMsgs.onclick = e => { const id = e.target.dataset.x; if (id) deleteDoc(doc(db, "mensagens", id)); };
+const pcApi = criarPc({ raiz: pc, me, meuNome, getPerfis: () => perfis, getMsgs: () => msgs, salas: () => salas, foto: foto2,
+  aoSalasMudarem: () => { sala.innerHTML = salas.map(x => `<option value="${x.id}">${rotulo(x)}</option>`).join(""); if (S) sala.value = S.id; } });
+acessar.onclick = async e => {
+  e.stopPropagation(); pcApi.abrir();
+  const l = await seguro("perfis"); perfis = { ...perfis, ...Object.fromEntries(l.map(x => [x.id, x])) }; pcApi.msgsMudaram();
+};
 onSnapshot(query(collection(db, "mensagens"), where("para", "==", me.uid)), snap => {
   if (!primeira) snap.docChanges().filter(c => c.type === "added").forEach(c => notificar(`Nova mensagem de ${c.doc.data().deNome}. Acesse um computador para ler.`));
   primeira = false;
   msgs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.ts - a.ts);
-  badge.textContent = msgs.length; badge.hidden = !msgs.length; if (!pc.hidden) listarMsgs(); }, () => {});
-enviar.onclick = async () => {
-  if (!dest.value) { envok.textContent = "Escolha um destinatário."; return; }
-  if (!txt.value.trim()) { envok.textContent = "Escreva a mensagem."; return; }
-  try { await addDoc(collection(db, "mensagens"), { para: dest.value, de: me.uid, deNome: meuNome, texto: txt.value.trim().slice(0, 500), ts: Date.now() }); txt.value = ""; envok.textContent = "Mensagem enviada."; }
-  catch (e) { envok.textContent = "Erro: " + e.message; }
-};
-async function gravarSenha(remover) {
-  const s = salas.find(x => x.id === selSala.value); if (!s) return;
-  try {
-    if (remover) { await updateDoc(doc(db, "cenarios", s.id), { senhaHash: null, senhaSal: null }); s.senhaHash = s.senhaSal = null; senhaOk.textContent = "Senha removida: a sala está livre."; }
-    else { const v = novaSenha.value; if (v.length < 4) { senhaOk.textContent = "Use pelo menos 4 caracteres."; return; }
-      const sal = (crypto.randomUUID?.() || String(Math.random())).slice(0, 18), h = await hashSenha(sal, v);
-      await updateDoc(doc(db, "cenarios", s.id), { senhaHash: h, senhaSal: sal }); s.senhaHash = h; s.senhaSal = sal; novaSenha.value = ""; senhaOk.textContent = "Senha da sala alterada."; }
-    sala.innerHTML = salas.map(x => `<option value="${x.id}">${rotulo(x)}</option>`).join(""); sala.value = S.id;
-  } catch (e) { senhaOk.textContent = "Erro: " + e.message; }
-}
-salvarSenha.onclick = () => gravarSenha(false); tirarSenha.onclick = () => gravarSenha(true);
+  badge.textContent = msgs.length; badge.hidden = !msgs.length; pcApi.msgsMudaram(); }, () => {});
 
 // ---------- Voz (WebRTC, por proximidade) ----------
 const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] }; // para redes difíceis, acrescente um servidor TURN aqui
@@ -351,7 +332,7 @@ window.__voz = () => Object.fromEntries(Object.entries(peers).map(([id, o]) => [
     if (porta && performance.now() > livre && !sentando && !perguntando) { livre = performance.now() + 2500; irPara(porta.destino); }
     if (novo !== st) { st = novo; publicar(true); } else if (mexeu) publicar();
     const av = avatarDe(me.uid), lay = layersDe(av), corpo = lay[0], bob = st === "andar" && !corpo?.anims?.andar ? Math.sin(Date.now() / 90) * 2 : 0;
-    pintar(eu, lay, st, JSON.stringify(av)); posicionar(eu, p.x, p.y, flip, bob, sentando ? 5 : 0);
+    pintar(eu, lay, st, chaveAv(av)); posicionar(eu, p.x, p.y, flip, bob, sentando ? 5 : 0);
     const cadO = sentadoEm && S.objetos.find(x => x.id === sentadoEm); eu.style.visibility = cadO && sobrepor(cadO) ? "hidden" : "";
 
     // câmera (telas estreitas), botão "Acessar" ao chegar perto de um computador
@@ -369,9 +350,9 @@ window.__voz = () => Object.fromEntries(Object.entries(peers).map(([id, o]) => [
       if (!aqui) { if (outros[id]) { outros[id].el.remove(); delete outros[id]; } continue; }
       const o = outros[id] ||= { el: criarAv(d2.nome) };
       o.cx = o.cx ?? d2.x; o.cy = o.cy ?? d2.y; o.cx += (d2.x - o.cx) * .2; o.cy += (d2.y - o.cy) * .2;
-      if ((!perfis[id] || (!defs[id] && !perfis[id].avatar)) && !rp) { rp = true; Promise.all([list("perfis").catch(() => []), list("avatares").catch(() => [])]).then(([l, a]) => { perfis = Object.fromEntries(l.map(x => [x.id, x])); defs = Object.fromEntries(a.map(x => [x.id, x])); setTimeout(() => rp = false, 8000); }); }
+      if (!perfis[id] && !rp) { rp = true; Promise.all([list("perfis").catch(() => []), list("avatares").catch(() => [])]).then(([l, a]) => { perfis = Object.fromEntries(l.map(x => [x.id, x])); defs = Object.fromEntries(a.map(x => [x.id, x])); setTimeout(() => rp = false, 8000); }); }
       const av2 = avatarDe(id);
-      pintar(o.el, layersDe(av2), d2.st, JSON.stringify(av2 || {}));
+      pintar(o.el, layersDe(av2), d2.st, chaveAv(av2));
       posicionar(o.el, o.cx, o.cy, d2.flip || 1, 0, d2.cad ? 5 : 0);
       const cad2 = d2.cad && S.objetos.find(x => x.id === d2.cad); o.el.style.visibility = cad2 && sobrepor(cad2) ? "hidden" : "";
       if (dist(p, d2) < R) alguem = true;

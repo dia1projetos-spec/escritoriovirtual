@@ -9,125 +9,98 @@
 <select name="modelo" id="umodelo" title="Cria uma sala pessoal para o usuário, copiando esta sala modelo"></select><input name="senhasala" type="password" placeholder="Senha da sala (opcional)"><button>Cadastrar usuário</button></form>
 <div id="lu"></div></section>
 
-<section class="card"><h2>Corpos</h2>
-<form id="fb"><input name="nome" placeholder="Nome (ex.: Homem magro 1)" required>
-<select name="sexo"><option value="homem">Homem</option><option value="mulher">Mulher</option></select>
-<select name="tipo"><option value="magro">Magro</option><option value="medio">Médio</option><option value="gordo">Gordo</option></select>
-<input name="arq" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required><button>Enviar corpo</button></form>
-<small>PNG, JPG, WebP ou GIF. PNG/JPG/WebP são convertidos para 512×512; GIF é exibido no mesmo quadro (exporte quadrado).</small><div id="lb"></div></section>
-
-<section class="card"><h2>Roupas</h2>
-<form id="fr"><input name="nome" placeholder="Nome da peça (ex.: Camiseta azul)">
-<select name="categoria"><option value="calca">Calça</option><option value="camisa">Camisa</option><option value="sapato">Sapato</option><option value="cabelo">Cabelo</option></select>
-<select name="alvo" id="ralvo"></select>
-<div class="grade6"><label class="arq">Homem · magro<input type="file" name="homem_magro" accept="image/png,image/jpeg,image/webp,image/gif"></label><label class="arq">Homem · médio<input type="file" name="homem_medio" accept="image/png,image/jpeg,image/webp,image/gif"></label><label class="arq">Homem · gordo<input type="file" name="homem_gordo" accept="image/png,image/jpeg,image/webp,image/gif"></label><label class="arq">Mulher · magra<input type="file" name="mulher_magro" accept="image/png,image/jpeg,image/webp,image/gif"></label><label class="arq">Mulher · média<input type="file" name="mulher_medio" accept="image/png,image/jpeg,image/webp,image/gif"></label><label class="arq">Mulher · gorda<input type="file" name="mulher_gordo" accept="image/png,image/jpeg,image/webp,image/gif"></label></div><button>Salvar roupa</button></form>
-<small>Cadastre a roupa <b>uma vez</b> e envie a versão desenhada para cada corpo. O sistema usa automaticamente a versão do corpo do usuário; se não houver versão para aquele corpo, a peça simplesmente não aparece para ele. Para completar uma roupa depois, escolha "Completar" e envie só as versões novas.</small><div id="lr"></div></section>
-
-<section class="card"><h2>Avatares das pessoas</h2>
-<form id="fav"><select name="usuario" id="avu"></select><select name="corpo" id="avc"></select>
-<input name="nome" placeholder="Nome da versão (ex.: Social)" required>
-<select name="calca" id="avr_calca"></select><select name="camisa" id="avr_camisa"></select><select name="sapato" id="avr_sapato"></select><select name="cabelo" id="avr_cabelo"></select>
-<button>Salvar versão</button></form>
-<small>Você define o corpo de cada pessoa e cria as versões (roupas diferentes). A pessoa só escolhe entre as versões que você criar. Para adicionar outra versão, escolha a mesma pessoa e o mesmo corpo.</small><div id="lav"></div></section>
-
-<section class="card"><h2>Movimentos (animações)</h2>
-<form id="fm"><select name="col" id="mcol"><option value="corpos">Corpo</option><option value="roupas">Roupa</option></select><select name="item" id="mitem"></select><select name="var" id="mvar" hidden><option value="homem_magro">Homem · magro</option><option value="homem_medio">Homem · médio</option><option value="homem_gordo">Homem · gordo</option><option value="mulher_magro">Mulher · magra</option><option value="mulher_medio">Mulher · média</option><option value="mulher_gordo">Mulher · gorda</option></select>
+<section class="card"><h2>Avatares</h2>
+<p style="margin-top:0"><small>Um avatar é um personagem completo (ex.: "Rick"). Ele tem versões (ex.: Social, Esportivo), cada uma com a sua imagem e os seus movimentos. Você escolhe para quais pessoas o avatar fica disponível; elas só escolhem entre as versões.</small></p>
+<form id="fav"><input name="nome" placeholder="Nome do avatar (ex.: Rick)" required><button>Criar avatar</button></form>
+<form id="fver" style="margin-top:8px"><select name="avatar" id="vav"></select><input name="nome" placeholder="Nome da versão (ex.: Social)" required>
+<input name="arq" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required><button>Adicionar versão</button></form>
+<form id="fmov" style="margin-top:8px"><select name="avatar" id="mav"></select><select name="versao" id="mver"></select>
 <select name="mov"><option value="parado">Parado</option><option value="andar">Andar</option><option value="sentar">Sentar</option></select>
-<input name="arq" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required><button>Enviar movimento</button></form>
-<small>PNG/JPG/WebP são padronizados em 512×512. GIF é exibido no mesmo quadro; para encaixar, exporte o GIF em quadrado.</small></section>
+<input name="arq" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required><button>Enviar movimento da versão</button></form>
+<small>PNG, JPG, GIF ou WebP. PNG/JPG/WebP são ajustados para 512×512 (em JPG, o fundo liso das bordas vira transparente); GIF é exibido no mesmo quadro, então exporte quadrado.</small><div id="lav"></div></section>
 
 <section class="card"><h2>Objetos da sala</h2>
 <form id="fo"><input name="nome" placeholder="Nome (ex.: Sofá)" required>
-<label class="arq">Frente (obrigatório)<input type="file" name="frente" accept="image/png,image/jpeg,image/webp,image/gif" required></label>
-<label class="arq">Direita<input type="file" name="direita" accept="image/png,image/jpeg,image/webp,image/gif"></label>
-<label class="arq">Costas<input type="file" name="costas" accept="image/png,image/jpeg,image/webp,image/gif"></label>
-<label class="arq">Esquerda<input type="file" name="esquerda" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+<label class="arq">Frente (obrigatório)<input type="file" name="frente" accept="image/png,image/jpeg,image/gif,image/webp" required></label>
+<label class="arq">Direita<input type="file" name="direita" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+<label class="arq">Costas<input type="file" name="costas" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+<label class="arq">Esquerda<input type="file" name="esquerda" accept="image/png,image/jpeg,image/gif,image/webp"></label>
 <select name="tipo"><option value="movel">Móvel / estrutura</option><option value="decorativo">Decorativo (pode ficar em cima de outros)</option><option value="eletronico">Eletrônico / computador (mostra "Acessar")</option><option value="assento">Assento (cadeira, sofá: o boneco pode sentar)</option></select>
 <select name="substituir" id="osub"></select><button>Salvar objeto</button></form>
-<small>Envie o mesmo objeto em vários ângulos de uma vez: eles mantêm a mesma proporção. Ao montar a sala, você escolhe o ângulo. Para trocar os ângulos de um objeto, use "Substituir" e envie todos de novo.</small><form id="fs" style="margin-top:10px"><select name="obj" id="sobj"></select><select name="boneco" id="sbon"></select>
-<input type="file" name="arq" accept="image/png,image/jpeg,image/webp,image/gif" required><button>Enviar imagem de sentado</button></form>
-<small>Imagem do boneco <b>sentado nesta cadeira</b>, desenhada no mesmo enquadramento (mesmo tamanho de imagem) da cadeira. Ela é alinhada pela cadeira, então funciona em qualquer tamanho que a pessoa colocar. Escolha a versão de uma pessoa (com a roupa) ou só um corpo.</small>
+<small>PNG, JPG, GIF ou WebP. Envie o mesmo objeto em vários ângulos de uma vez: eles mantêm a mesma proporção. Ao montar a sala, você escolhe o ângulo, o tamanho e a rotação. Para trocar os ângulos de um objeto, use "Substituir" e envie todos de novo.</small>
+<form id="fs" style="margin-top:10px"><select name="obj" id="sobj"></select><select name="boneco" id="sbon"></select>
+<input type="file" name="arq" accept="image/png,image/jpeg,image/gif,image/webp" required><button>Enviar imagem de sentado</button></form>
+<small>Imagem do boneco <b>sentado nesta cadeira</b> (uma versão de um avatar), no mesmo enquadramento da cadeira. Ela é alinhada pela cadeira, então vale em qualquer tamanho.</small>
 <div id="lo"></div></section>
 
 <section class="card"><h2>Cenários / salas</h2>
-<form id="fc"><input name="nome" placeholder="Nome da sala" required><input name="arq" type="file" accept="image/*" required><select name="dono" id="cdono"></select><input name="senha" type="password" placeholder="Senha (opcional)"><button>Enviar cenário</button></form>
-<small>Depois: "Editar sala" (área, objetos, portas, sentar) e, no seletor, designe a sala a um usuário (sala pessoal) ou deixe Pública.</small><div id="lc"></div></section>
+<form id="fc"><input name="nome" placeholder="Nome da sala" required><input name="arq" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required><select name="dono" id="cdono"></select><input name="senha" type="password" placeholder="Senha (opcional)"><button>Enviar cenário</button></form>
+<small>Depois: "Editar sala" (área, objetos, portas, sentar), escolha o dono e a senha. Em "Vídeo de transição" você coloca um vídeo curto (opcional) que toca quando alguém entra nesta sala vindo de outra.</small><div id="lc"></div></section>
 </main><p class="erro" id="m" style="position:fixed;bottom:0;left:0;right:0;margin:0;padding:8px 16px;background:#fde8e8"></p>
 <script>
 addEventListener("error",e=>{const m=document.getElementById("m");m.textContent="Erro: "+(e.message||"não carregou "+(e.target&&(e.target.src||e.target.href)))},true);
 addEventListener("unhandledrejection",e=>{document.getElementById("m").textContent="Erro: "+(e.reason&&e.reason.message||e.reason)});
 </script>
 <script type="module">
-import { ORDEM, camada, camadasDe, resolver, idCurto } from "./js/avatar.js";
+import { idCurto } from "./js/avatar.js";
 import { db, guard, list, upload, normalizar, normalizarGrupo, hashSenha, novoId, createUser, doc, setDoc, addDoc, deleteDoc, collection, updateDoc } from "./js/firebase.js";
 await guard(true);
 const msg = t => m.textContent = t || "";
 async function run(fn) { msg(); try { await fn(); await render(); } catch (e) { msg(e.message); } }
 const row = (col, x, thumb, txt, extra = "") => `<div class="row">${thumb ? `<img src="${thumb}" alt="">` : ""}<span>${txt}</span>${extra}
 <button class="sec" data-t="${col}/${x.id}" style="color:var(--ink)">${x.ativo === false ? "Ativar" : "Desativar"}</button><button class="del" data-d="${col}/${x.id}">Excluir</button></div>`;
-const dados = { users: [], corpos: [], roupas: [], objetos: [], perfis: [], avatares: [] }, TIPOS = { movel: "móvel", decorativo: "decorativo", eletronico: "eletrônico", assento: "assento" };
+const dados = { users: [], objetos: [], perfis: [], avatares: [] }, TIPOS = { movel: "móvel", decorativo: "decorativo", eletronico: "eletrônico", assento: "assento" };
 let modelos = [];
-const movs = x => " · mov: " + (Object.keys(x.anims || {}).join(", ") || "nenhum");
 async function render() {
   for (const k of Object.keys(dados)) dados[k] = await list(k);
   const cen = await list("cenarios");
-  for (const u of dados.users) if (!dados.perfis.find(x => x.id === u.id)) await setDoc(doc(db, "perfis", u.id), { nome: u.nome, avatar: u.avatar || {} }); // contatos do computador
+  for (const u of dados.users) if (!dados.perfis.find(x => x.id === u.id)) await setDoc(doc(db, "perfis", u.id), { nome: u.nome }); // contatos do computador
   lu.innerHTML = dados.users.map(u => row("users", u, "", `${u.nome} · ${u.email} · ${u.role}`)).join("");
-  lb.innerHTML = dados.corpos.map(c => row("corpos", c, c.url, `${c.nome} · ${c.sexo} · ${c.tipo}${movs(c)}`)).join("");
-  lr.innerHTML = dados.roupas.map(r => { const ks = Object.keys(r.variantes || {}), nm = k => k.replace("_", " ");
-    const mini = ks.length ? `<span class="mini">${ks.map(k => `<img src="${r.variantes[k].url}" title="${nm(k)}" alt="">`).join("")}</span>` : "";
-    const info = ks.length ? ks.map(k => nm(k) + (Object.keys(r.variantes[k].anims || {}).length ? " (" + Object.keys(r.variantes[k].anims).join("/") + ")" : "")).join(", ") : `${r.sexo || "todos"}/${r.tipo || "todos"}${movs(r)}`;
-    return row("roupas", r, ks.length ? "" : r.url, `${r.nome} · ${r.categoria} · ${info}`, mini); }).join("");
-  ralvo.innerHTML = '<option value="">Nova roupa</option>' + dados.roupas.map(x => `<option value="${x.id}">Completar: ${x.nome}</option>`).join("");
+  lav.innerHTML = dados.avatares.map(a => `<div class="av-card"><div class="row" style="border:0"><b>${a.nome}</b><span class="esp"></span><button class="del" data-dela="${a.id}">Excluir avatar</button></div>
+    <div>Disponível para: ${dados.users.map(u => `<label class="chip"><input type="checkbox" data-des="${a.id}" value="${u.id}"${(a.designados || []).includes(u.id) ? " checked" : ""}> ${u.nome}</label>`).join("")}</div>
+    <div>${(a.versoes || []).map(v => `<span class="v"><span class="mini2"><img src="${v.url}" alt=""></span><small>${v.nome}${Object.keys(v.anims || {}).length ? " (" + Object.keys(v.anims).join("/") + ")" : ""}</small><button class="del" data-delv="${a.id}|${v.id}">x</button></span>`).join("") || "<small>Sem versões ainda.</small>"}</div></div>`).join("");
+  const opAv = dados.avatares.map(a => `<option value="${a.id}">${a.nome}</option>`).join("") || "<option value=''>Crie um avatar primeiro</option>";
+  const vavAnt = [vav.value, mav.value]; vav.innerHTML = opAv; mav.innerHTML = opAv; if (vavAnt[0]) vav.value = vavAnt[0]; if (vavAnt[1]) mav.value = vavAnt[1]; versoesDoAv();
   lo.innerHTML = dados.objetos.map(o => row("objetos", o, "", `${o.nome} · ${TIPOS[o.tipo || "movel"]} · ângulos: ${Object.keys(o.angulos || { frente: 1 }).join(", ")}${o.sentados ? " · sentado: " + Object.keys(o.sentados).length : ""}`,
     `<span class="mini">${Object.entries(o.angulos || { frente: o.url }).map(([a, u]) => `<img src="${u}" title="${a}" alt="${a}">`).join("")}</span>`)).join("");
   osub.innerHTML = '<option value="">Novo objeto</option>' + dados.objetos.map(x => `<option value="${x.id}">Substituir: ${x.nome}</option>`).join("");
+  sobj.innerHTML = dados.objetos.filter(o => o.tipo === "assento").map(o => `<option value="${o.id}">${o.nome}</option>`).join("") || "<option value=''>Cadastre um objeto do tipo assento</option>";
+  sbon.innerHTML = dados.avatares.flatMap(a => (a.versoes || []).map(v => `<option value="${a.id}__${v.id}">${a.nome} · ${v.nome}</option>`)).join("") || "<option value=''>Crie um avatar com versões</option>";
   modelos = cen;
-  lc.innerHTML = cen.map(c => row("cenarios", c, c.url, `${c.nome} · ${c.donoNome ? "sala de " + c.donoNome : "pública"}${c.senhaHash ? " · com senha" : ""}`,
+  lc.innerHTML = cen.map(c => row("cenarios", c, c.url, `${c.nome} · ${c.donoNome ? "sala de " + c.donoNome : "pública"}${c.senhaHash ? " · com senha" : ""}${c.transicao ? " · com vídeo de transição" : ""}`,
     `<a href="editor-sala.html?id=${c.id}">Editar sala</a><select data-dono="${c.id}"><option value="">Pública</option>${dados.users.map(u => `<option value="${u.id}"${c.dono === u.id ? " selected" : ""}>${u.nome}</option>`).join("")}</select>
-     <input type="password" data-sp="${c.id}" placeholder="senha" style="width:100px"><button class="sec" style="color:var(--ink)" data-setp="${c.id}">Definir senha</button>${c.senhaHash ? `<button class="sec" style="color:var(--ink)" data-rmp="${c.id}">Tirar senha</button>` : ""}`)).join("");
+     <input type="password" data-sp="${c.id}" placeholder="senha" style="width:90px"><button class="sec" style="color:var(--ink)" data-setp="${c.id}">Definir senha</button>${c.senhaHash ? `<button class="sec" style="color:var(--ink)" data-rmp="${c.id}">Tirar senha</button>` : ""}
+     <label class="sec" style="border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer">Vídeo de transição<input type="file" hidden accept="video/mp4,video/webm,video/quicktime" data-vt="${c.id}"></label>${c.transicao ? `<button class="sec" style="color:var(--ink)" data-rmvt="${c.id}">Tirar vídeo</button>` : ""}`)).join("");
   umodelo.innerHTML = '<option value="">Sem sala pessoal</option>' + cen.map(c => `<option value="${c.id}">Sala pessoal a partir de: ${c.nome}</option>`).join("");
   cdono.innerHTML = '<option value="">Sala pública</option>' + dados.users.map(u => `<option value="${u.id}">Dono: ${u.nome}</option>`).join("");
-  lav.innerHTML = dados.avatares.map(a => { const u = dados.users.find(x => x.id === a.id), c = dados.corpos.find(x => x.id === a.corpo);
-    const vs = (a.versoes || []).map(v => `<span class="v"><span class="mini2">${camadasDe(resolver(a, v.id, dados.corpos), dados.corpos, dados.roupas).map(l => `<img src="${l.url}" alt="">`).join("")}</span><small>${v.nome}</small><button class="del" data-delv="${a.id}|${v.id}">x</button></span>`).join("");
-    return `<div class="row"><span><b>${u?.nome || a.id}</b> · ${c ? c.sexo + " " + c.tipo : "corpo removido"}</span>${vs}<button class="del" data-dela="${a.id}">Excluir avatar</button></div>`; }).join("");
-  avu.innerHTML = dados.users.map(u => `<option value="${u.id}">${u.nome}</option>`).join("");
-  avc.innerHTML = dados.corpos.map(c => `<option value="${c.id}">${c.nome} (${c.sexo} ${c.tipo})</option>`).join("");
-  preencherRoupas();
-  sobj.innerHTML = dados.objetos.filter(o => o.tipo === "assento").map(o => `<option value="${o.id}">${o.nome}</option>`).join("") || "<option value=''>Cadastre um objeto do tipo assento</option>";
-  sbon.innerHTML = dados.avatares.flatMap(a => (a.versoes || []).map(v => `<option value="${a.id}__${v.id}">${dados.users.find(x => x.id === a.id)?.nome || a.id} · ${v.nome}</option>`)).join("") + dados.corpos.map(c => `<option value="corpo__${c.id}">Corpo: ${c.nome} (qualquer roupa)</option>`).join("");
-  mitem.innerHTML = dados[mcol.value].map(x => `<option value="${x.id}">${x.nome}</option>`).join("");
 }
-mcol.onchange = () => { mitem.innerHTML = dados[mcol.value].map(x => `<option value="${x.id}">${x.nome}</option>`).join(""); mvar.hidden = mcol.value !== "roupas"; };
+function versoesDoAv() { const a = dados.avatares.find(x => x.id === mav.value); mver.innerHTML = (a?.versoes || []).map(v => `<option value="${v.id}">${v.nome}</option>`).join("") || "<option value=''>Sem versões</option>"; }
+mav.onchange = versoesDoAv;
+
 fu.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(fu)); run(async () => {
     const uid = await createUser(d.email, d.senha, d.nome, d.role), t = d.modelo && modelos.find(x => x.id === d.modelo);
     if (t) { const sala = { nome: "Sala de " + d.nome, url: t.url, area: t.area || [], portas: t.portas || [], sentar: t.sentar || [], objetos: (t.objetos || []).map(o => ({ ...o, id: novoId() })), dono: uid, donoNome: d.nome, ativo: true };
       if (d.senhasala) { sala.senhaSal = novoId().slice(0, 18); sala.senhaHash = await hashSenha(sala.senhaSal, d.senhasala); }
       await addDoc(collection(db, "cenarios"), sala); }
     fu.reset(); }); };
-const envia = (form, col, campos) => form.onsubmit = e => { e.preventDefault(); const d = new FormData(form);
-  run(async () => { const url = await upload(await normalizar(d.get("arq"))); const o = { url, ativo: true }; campos.forEach(k => o[k] = d.get(k)); await addDoc(collection(db, col), o); form.reset(); }); };
-envia(fb, "corpos", ["nome", "sexo", "tipo"]);
-const CHAVES = ["homem_magro", "homem_medio", "homem_gordo", "mulher_magro", "mulher_medio", "mulher_gordo"];
-fr.onsubmit = e => { e.preventDefault(); const d = new FormData(fr);
-  run(async () => {
-    const ks = CHAVES.filter(k => d.get(k) && d.get(k).size), alvo = d.get("alvo");
-    if (!ks.length) throw new Error("Envie pelo menos uma versão (de qualquer corpo).");
-    if (!alvo && !d.get("nome").trim()) throw new Error("Dê um nome para a roupa.");
-    const urls = {}; for (const k of ks) urls[k] = await upload(await normalizar(d.get(k)));
-    if (alvo) { const up = {}; ks.forEach(k => up[`variantes.${k}.url`] = urls[k]); if (d.get("nome").trim()) up.nome = d.get("nome").trim(); await updateDoc(doc(db, "roupas", alvo), up); }
-    else { const variantes = {}; ks.forEach(k => variantes[k] = { url: urls[k] }); await addDoc(collection(db, "roupas"), { nome: d.get("nome").trim(), categoria: d.get("categoria"), variantes, ativo: true }); }
-    fr.reset(); }); };
-fc.onsubmit = e => { e.preventDefault(); const d = new FormData(fc); run(async () => { const url = await upload(d.get("arq")); const sala = { nome: d.get("nome"), url, ativo: true }, dono = d.get("dono");
-    if (dono) { sala.dono = dono; sala.donoNome = dados.users.find(x => x.id === dono)?.nome || null; }
-    if (d.get("senha")) { sala.senhaSal = novoId().slice(0, 18); sala.senhaHash = await hashSenha(sala.senhaSal, d.get("senha")); }
-    await addDoc(collection(db, "cenarios"), sala); fc.reset(); }); };
-fm.onsubmit = e => { e.preventDefault(); const d = new FormData(fm), col = d.get("col"), id = d.get("item"), mov = d.get("mov");
-  run(async () => {
-    let caminho = "anims." + mov;
-    if (col === "roupas") { const r = dados.roupas.find(x => x.id === id), v = d.get("var");
-      if (r?.variantes) { if (!r.variantes[v]) throw new Error("Essa roupa ainda não tem versão para este corpo. Cadastre a versão primeiro."); caminho = `variantes.${v}.anims.${mov}`; } }
-    const url = await upload(await normalizar(d.get("arq"))); await updateDoc(doc(db, col, id), { [caminho]: url }); fm.reset(); }); };
+
+// ---- Avatares: criar, versões, movimentos, quem pode usar
+fav.onsubmit = e => { e.preventDefault(); const d = new FormData(fav); run(async () => { await addDoc(collection(db, "avatares"), { nome: d.get("nome").trim(), designados: [], versoes: [] }); fav.reset(); }); };
+fver.onsubmit = e => { e.preventDefault(); const d = new FormData(fver); run(async () => {
+  const a = dados.avatares.find(x => x.id === d.get("avatar")); if (!a) throw new Error("Crie um avatar primeiro.");
+  const url = await upload(await normalizar(d.get("arq"))); await updateDoc(doc(db, "avatares", a.id), { versoes: [...(a.versoes || []), { id: idCurto(), nome: d.get("nome").trim(), url }] }); fver.reset(); }); };
+fmov.onsubmit = e => { e.preventDefault(); const d = new FormData(fmov); run(async () => {
+  const a = dados.avatares.find(x => x.id === d.get("avatar")); if (!a || !d.get("versao")) throw new Error("Escolha o avatar e a versão.");
+  const url = await upload(await normalizar(d.get("arq")));
+  await updateDoc(doc(db, "avatares", a.id), { versoes: a.versoes.map(v => v.id === d.get("versao") ? { ...v, anims: { ...(v.anims || {}), [d.get("mov")]: url } } : v) }); fmov.reset(); }); };
+document.body.addEventListener("change", e => {
+  const des = e.target.dataset?.des;
+  if (des) run(() => updateDoc(doc(db, "avatares", des), { designados: [...document.querySelectorAll(`[data-des="${des}"]:checked`)].map(i => i.value) }));
+  const vt = e.target.dataset?.vt;
+  if (vt && e.target.files[0]) { msg("Enviando vídeo…"); run(async () => { const url = await upload(e.target.files[0]); await updateDoc(doc(db, "cenarios", vt), { transicao: url }); }); }
+});
+
+// ---- Objetos (a rotação, o tamanho e o ângulo são escolhidos ao montar a sala)
 fo.onsubmit = e => { e.preventDefault(); const d = new FormData(fo), nomes = ["frente", "direita", "costas", "esquerda"];
   run(async () => {
     const arqs = nomes.map(n => { const f = d.get(n); return f && f.size ? f : null; }), norm = d.get("tipo") === "assento" ? await Promise.all(arqs.map(f => f && normalizar(f))) : await normalizarGrupo(arqs), angulos = {};
@@ -135,40 +108,34 @@ fo.onsubmit = e => { e.preventDefault(); const d = new FormData(fo), nomes = ["f
     const dados2 = { nome: d.get("nome"), tipo: d.get("tipo"), url: angulos.frente, angulos }, sub = d.get("substituir");
     if (sub) await updateDoc(doc(db, "objetos", sub), dados2); else await addDoc(collection(db, "objetos"), { ...dados2, ativo: true });
     fo.reset(); }); };
-function preencherRoupas() {
-  const c = dados.corpos.find(x => x.id === avc.value), a = c && { sexo: c.sexo, tipo: c.tipo };
-  ORDEM.forEach(k => { document.getElementById("avr_" + k).innerHTML = `<option value="">${{ calca: "Calça", camisa: "Camisa", sapato: "Sapato", cabelo: "Cabelo" }[k]}: nenhuma</option>` +
-    dados.roupas.filter(r => r.categoria === k && a && camada(r, a)).map(r => `<option value="${r.id}">${r.nome}</option>`).join(""); });
-}
-avc.onchange = preencherRoupas;
-avu.onchange = () => { const a = dados.avatares.find(x => x.id === avu.value); if (a) { avc.value = a.corpo; preencherRoupas(); } };
-fav.onsubmit = e => { e.preventDefault(); const d = new FormData(fav);
-  run(async () => {
-    const uid = d.get("usuario"), corpo = d.get("corpo"); if (!uid || !corpo) throw new Error("Escolha a pessoa e o corpo.");
-    const roupas = {}; ORDEM.forEach(k => { if (d.get(k)) roupas[k] = d.get(k); });
-    let a = dados.avatares.find(x => x.id === uid);
-    if (a && a.corpo !== corpo) { if (!confirm("Esta pessoa já tem avatar com outro corpo. Trocar o corpo apaga as versões antigas. Continuar?")) return; a = null; }
-    await setDoc(doc(db, "avatares", uid), { corpo, versoes: [...(a?.versoes || []), { id: idCurto(), nome: d.get("nome").trim(), roupas }] }); fav.reset(); }); };
 fs.onsubmit = e => { e.preventDefault(); const d = new FormData(fs);
   run(async () => { if (!d.get("obj") || !d.get("boneco")) throw new Error("Escolha o assento e o boneco.");
     const url = await upload(await normalizar(d.get("arq"))); await updateDoc(doc(db, "objetos", d.get("obj")), { ["sentados." + d.get("boneco")]: url }); fs.reset(); }); };
-document.body.addEventListener("click", e => {
-  const dv = e.target.dataset.delv, da = e.target.dataset.dela;
-  if (dv && confirm("Excluir esta versão?")) { const [uid, vid] = dv.split("|"), a = dados.avatares.find(x => x.id === uid);
-    run(() => setDoc(doc(db, "avatares", uid), { corpo: a.corpo, versoes: a.versoes.filter(v => v.id !== vid) })); }
-  if (da && confirm("Excluir o avatar desta pessoa?")) run(() => deleteDoc(doc(db, "avatares", da)));
-});
+
+// ---- Cenários
+fc.onsubmit = e => { e.preventDefault(); const d = new FormData(fc); run(async () => { const url = await upload(d.get("arq"));
+    const sala = { nome: d.get("nome"), url, ativo: true }, dono = d.get("dono");
+    if (dono) { sala.dono = dono; sala.donoNome = dados.users.find(x => x.id === dono)?.nome || null; }
+    if (d.get("senha")) { sala.senhaSal = novoId().slice(0, 18); sala.senhaHash = await hashSenha(sala.senhaSal, d.get("senha")); }
+    await addDoc(collection(db, "cenarios"), sala); fc.reset(); }); };
 document.body.addEventListener("change", e => { const id = e.target.dataset?.dono; if (!id) return;
   const u = dados.users.find(x => x.id === e.target.value); run(() => updateDoc(doc(db, "cenarios", id), { dono: e.target.value || null, donoNome: u?.nome || null })); });
 document.body.addEventListener("click", e => {
-  const sp = e.target.dataset.setp, rm = e.target.dataset.rmp;
+  const sp = e.target.dataset.setp, rm = e.target.dataset.rmp, rv = e.target.dataset.rmvt;
   if (sp) { const v = document.querySelector(`[data-sp="${sp}"]`).value; if (v.length < 4) return msg("A senha precisa ter pelo menos 4 caracteres.");
     run(async () => { const sal = novoId().slice(0, 18); await updateDoc(doc(db, "cenarios", sp), { senhaSal: sal, senhaHash: await hashSenha(sal, v) }); }); }
   if (rm) run(() => updateDoc(doc(db, "cenarios", rm), { senhaSal: null, senhaHash: null }));
+  if (rv) run(() => updateDoc(doc(db, "cenarios", rv), { transicao: null }));
+});
+document.body.addEventListener("click", e => {
+  const dv = e.target.dataset.delv, da = e.target.dataset.dela;
+  if (dv && confirm("Excluir esta versão?")) { const [aid, vid] = dv.split("|"), a = dados.avatares.find(x => x.id === aid);
+    run(() => updateDoc(doc(db, "avatares", aid), { versoes: a.versoes.filter(v => v.id !== vid) })); }
+  if (da && confirm("Excluir este avatar e todas as versões?")) run(() => deleteDoc(doc(db, "avatares", da)));
 });
 document.body.addEventListener("click", e => {
   const d = e.target.dataset.d, t = e.target.dataset.t;
-  if (d && confirm("Excluir? (Para usuários, isto remove o acesso; apague também em Authentication, se quiser.)")) run(async () => { const [c, id] = d.split("/"); await deleteDoc(doc(db, c, id)); if (c === "users") { await deleteDoc(doc(db, "perfis", id)).catch(() => {}); await deleteDoc(doc(db, "avatares", id)).catch(() => {}); } });
+  if (d && confirm("Excluir? (Para usuários, isto remove o acesso; apague também em Authentication, se quiser.)")) run(async () => { const [c, id] = d.split("/"); await deleteDoc(doc(db, c, id)); if (c === "users") await deleteDoc(doc(db, "perfis", id)).catch(() => {}); });
   if (t) run(async () => { const [c, id] = t.split("/"); const it = (await list(c)).find(x => x.id === id); await updateDoc(doc(db, c, id), { ativo: it.ativo === false }); });
 });
 render();
