@@ -157,7 +157,8 @@ function entrar(id) {
   publicar(true);
 }
 let desb = new Set(JSON.parse(sessionStorage.getItem("desb") || "[]")), perguntando = false;
-const precisaSenha = s => s.senhaHash && s.dono !== me.uid && me.role !== "admin" && !desb.has(s.id);
+const ehConvidado = s => (s.convidados || []).includes(me.uid);
+const precisaSenha = s => s.senhaHash && s.dono !== me.uid && me.role !== "admin" && !ehConvidado(s) && !desb.has(s.id);
 function pedirSenha(s) {
   return new Promise(res => {
     pwTit.textContent = "Sala protegida: " + s.nome; pwIn.value = ""; pwMsg.textContent = ""; pw.hidden = false; pwIn.focus();
@@ -170,10 +171,19 @@ function pedirSenha(s) {
 }
 async function irPara(id) {
   const s = salas.find(x => x.id === id); if (!s || perguntando || (S && s.id === S.id)) { if (S) sala.value = S.id; return; }
+  await atualizarSalas();   // pega senha/convidados/vídeo mais recentes (sem mexer nos objetos da sala)
   if (precisaSenha(s)) { perguntando = true; const okk = await pedirSenha(s); perguntando = false; if (!okk) { if (S) sala.value = S.id; return; } }
   if (s.transicao) { perguntando = true; await tocarTransicao(s.transicao); perguntando = false; }   // vídeo de transição (opcional)
   sala.value = s.id; entrar(s.id);
 }
+async function atualizarSalas() {
+  const l = await list("cenarios").catch(() => null); if (!l) return; let mudou = false;
+  for (const f of l) { const s = salas.find(x => x.id === f.id); if (!s) continue;
+    const novo = { senhaHash: f.senhaHash || null, senhaSal: f.senhaSal || null, convidados: f.convidados || [], transicao: f.transicao || null, dono: f.dono || null, donoNome: f.donoNome || null };
+    if (JSON.stringify([s.senhaHash || null, s.senhaSal || null, s.convidados || [], s.transicao || null, s.dono || null, s.donoNome || null]) !== JSON.stringify(Object.values(novo))) { Object.assign(s, novo); mudou = true; } }
+  if (mudou) { sala.innerHTML = salas.map(x => `<option value="${x.id}">${rotulo(x)}</option>`).join(""); if (S) sala.value = S.id; }
+}
+setInterval(atualizarSalas, 60000);
 function tocarTransicao(url) {
   return new Promise(res => {
     transicao.hidden = false; let fim = false, tm2 = null;
@@ -183,7 +193,7 @@ function tocarTransicao(url) {
     vidT.src = url; vidT.muted = false; vidT.play().catch(() => { vidT.muted = true; vidT.play().catch(f); });
   });
 }
-const rotulo = s => esc(s.nome) + (s.dono === me.uid ? " (minha sala)" : s.donoNome ? " (sala de " + esc(s.donoNome) + ")" : "") + (s.senhaHash && s.dono !== me.uid ? " · com senha" : "");
+const rotulo = s => esc(s.nome) + (s.dono === me.uid ? " (minha sala)" : s.donoNome ? " (sala de " + esc(s.donoNome) + ")" : "") + (s.senhaHash && s.dono !== me.uid && !ehConvidado(s) ? " · com senha" : "");
 sala.innerHTML = salas.map(s => `<option value="${s.id}">${rotulo(s)}</option>`).join("") || "<option>Nenhuma sala disponível</option>";
 sala.onchange = () => irPara(sala.value);
 const inicial = salas.find(s => s.dono === me.uid) || salas.find(s => !precisaSenha(s));

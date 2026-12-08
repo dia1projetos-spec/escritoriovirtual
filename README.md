@@ -24,7 +24,8 @@ Arraste para mover · bolinhas dos cantos/lados para aumentar, diminuir ou estic
 
 ## Para o usuário
 - **Meu visual:** escolhe a versão do avatar (fica salva).
-- **Cadeiras:** passe o mouse/toque → "Sentar aqui?". **Computador:** chegue perto → "Acessar" abre a tela de um computador simulado: *Arquivos* (pastas, texto, PDF, Word, vídeo; compartilhar com alguém; "Compartilhados comigo"), *Mensagens* e *Configurações* (fundo de tela e senha da sala).
+- **Convidados da sala:** o dono (no computador, em Configurações) e o admin (em Cenários) escolhem quem entra na sala sem senha; os demais precisam da senha.
+- **Cadeiras:** quando há a imagem do boneco sentado, a imagem da cadeira some enquanto ele está sentado e volta ao levantar. Passe o mouse/toque → "Sentar aqui?". **Computador:** chegue perto → "Acessar" abre a tela de um computador simulado: *Arquivos* (pastas, texto, PDF, Word, vídeo; compartilhar com alguém; "Compartilhados comigo"), *Mensagens* e *Configurações* (fundo de tela e senha da sala).
 - **Voz:** botão *Voz* liga o microfone; só quem está na mesma sala, perto e com a voz ligada se ouve. **Chat** por proximidade. **Tela cheia** e celular (câmera segue o avatar).
 
 ## Limites importantes

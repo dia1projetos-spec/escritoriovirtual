@@ -18,13 +18,16 @@ export function criarPc(ctx) {
       <button class="ico" data-app="msgs"><span class="i">MS</span>Mensagens<b class="bd" hidden></b></button>
       <button class="ico" data-app="config"><span class="i">CF</span>Configurações</button>
     </div>
-    <div class="jan" hidden><div class="jt"><b class="jtt"></b><button class="bt sec jx" type="button">Fechar</button></div><div class="jc"></div></div>
+    <div class="jan" hidden><div class="jt"><b class="jtt"></b><button class="bt sec jx" type="button">Fechar</button></div><div class="pcav" hidden></div><div class="jc"></div></div>
     <div class="menu-ini" hidden><button data-app="arquivos">Arquivos</button><button data-app="msgs">Mensagens</button><button data-app="config">Configurações</button><button data-sair>Desligar</button></div>
     <div class="tarefas"><button class="bt ini" type="button">Iniciar</button><span class="tt"></span><span class="esp"></span><span class="rel"></span></div>
   </div></div>`;
   const q = s => raiz.querySelector(s), tela = q(".tela"), jan = q(".jan"), jc = q(".jc"), menu = q(".menu-ini");
   const nomeDe = id => ctx.getPerfis()[id]?.nome || "Alguém";
-  const aviso = t => { const m = jc.querySelector(".pcmsg"); if (m) m.textContent = t || ""; };
+  // Aviso fixo no topo da janela (não some ao rolar a lista)
+  let tAviso = 0;
+  const errMsg = er => /permission|insufficient/i.test(er?.message || "") ? "Sem permissão no Firebase. Publique as regras mais recentes (firestore.rules) e recarregue." : (er?.message || String(er));
+  const aviso = t => { const b = q(".pcav"); if (!b) return; b.textContent = t || ""; b.hidden = !t; b.classList.toggle("erro", /^(Erro|Sem permiss)/.test(t || "")); clearTimeout(tAviso); if (t) tAviso = setTimeout(() => { b.hidden = true; }, 7000); };
 
   function fundo() {
     const f = ctx.getPerfis()[me.uid]?.fundoPc;
@@ -97,18 +100,21 @@ export function criarPc(ctx) {
       else if (a === "texto") { const n = await pedirNome("Nome do arquivo de texto", "Novo texto"); if (n) { const r = await novo({ tipo: "arquivo", kind: "texto", nome: n, texto: "" }); visualizar({ id: r?.id, dono: me.uid, kind: "texto", nome: n, texto: "" }); } }
       else if (a === "abrir" && f) { if (f.tipo === "pasta") { pasta = f.id; arquivosUI(); } else visualizar(f); }
       else if (a === "ren" && f) { const n = await pedirNome("Novo nome", f.nome); if (n) await updateDoc(doc(db, "arquivos", f.id), { nome: n }); }
-      else if (a === "exc" && f) { if (confirmando === f.id) { confirmando = null; await excluir(f); } else { confirmando = f.id; arquivosUI(); } }
+      else if (a === "exc" && f) {
+        if (confirmando === f.id) { confirmando = null; await excluir(f); arquivosUI(); aviso("Excluído."); }
+        else { confirmando = f.id; arquivosUI(); aviso("Clique em “Confirmar exclusão” para apagar " + (f.tipo === "pasta" ? "a pasta e tudo que está dentro dela." : "o arquivo."));
+          const id = f.id; setTimeout(() => { if (confirmando === id) { confirmando = null; if (app === "arquivos" && !aberto && !ocupado) arquivosUI(); } }, 6000); } }
       else if (a === "comp" && f) compartilharUI(f);
       else if (a === "voltar") { aberto = null; arquivosUI(); }
       else if (a === "salvtxt" && aberto) { await updateDoc(doc(db, "arquivos", aberto.id), { texto: jc.querySelector(".txt-arq").value, ts: Date.now() }); aviso("Salvo."); }
       else if (a === "cpok" && aberto) { const id = jc.querySelector("#cpDest").value; if (id) { aberto.compartilhado = [...(aberto.compartilhado || []), id]; await updateDoc(doc(db, "arquivos", aberto.id), { compartilhado: aberto.compartilhado }); compartilharUI(aberto); aviso("Compartilhado."); } }
       else if (t.dataset.rm && aberto) { aberto.compartilhado = (aberto.compartilhado || []).filter(x => x !== t.dataset.rm); await updateDoc(doc(db, "arquivos", aberto.id), { compartilhado: aberto.compartilhado }); compartilharUI(aberto); }
-      else if (t.dataset.fundo !== undefined || t.dataset.msgaba || t.dataset.del || t.dataset.sd) return tratarOutros(e);
-    } catch (er) { aviso("Erro: " + er.message); }
+      else if (t.dataset.fundo !== undefined || t.dataset.msgaba || t.dataset.del || t.dataset.sd !== undefined) await tratarOutros(e);
+    } catch (er) { aviso("Erro: " + errMsg(er)); }
   };
   jc.onchange = async e => {
     if (e.target.matches(".up input")) { const arqs = [...e.target.files]; aviso("Enviando…");
-      try { for (const f of arqs) { const url = await upload(f); await novo({ tipo: "arquivo", kind: tipoDe(f), nome: f.name, url }); } aviso("Enviado."); } catch (er) { aviso("Erro no envio: " + er.message); } }
+      try { for (const f of arqs) { const url = await upload(f); await novo({ tipo: "arquivo", kind: tipoDe(f), nome: f.name, url }); } aviso("Enviado."); } catch (er) { aviso("Erro no envio: " + errMsg(er)); } }
     if (e.target.matches("#fundoUp")) { const f = e.target.files[0]; if (!f) return; aviso("Enviando imagem…"); try { await trocarFundo(await upload(f)); aviso("Fundo alterado."); } catch (er) { aviso("Erro: " + er.message); } }
   };
 
@@ -122,7 +128,7 @@ export function criarPc(ctx) {
   async function tratarOutros(e) {
     const t = e.target;
     if (t.dataset.msgaba) { abaMsg = t.dataset.msgaba; return msgsUI(); }
-    if (t.dataset.del) return deleteDoc(doc(db, "mensagens", t.dataset.del));
+    if (t.dataset.del) { await deleteDoc(doc(db, "mensagens", t.dataset.del)); return aviso("Mensagem excluída."); }
     if (t.dataset.sd !== undefined) { const para = jc.querySelector("#msgDest").value, txt = jc.querySelector("#msgTxt").value.trim();
       if (!para) return aviso("Escolha um destinatário."); if (!txt) return aviso("Escreva a mensagem.");
       await addDoc(collection(db, "mensagens"), { para, de: me.uid, deNome: ctx.meuNome, texto: txt.slice(0, 500), ts: Date.now() }); jc.querySelector("#msgTxt").value = ""; aviso("Mensagem enviada."); }
@@ -139,13 +145,21 @@ export function criarPc(ctx) {
       <p><label class="bt up">Usar uma imagem minha<input id="fundoUp" type="file" hidden accept="image/png,image/jpeg,image/gif,image/webp"></label> <button class="bt sec" data-fundo="">Voltar ao padrão</button></p>
       ${minhas.length ? `<h4>Senha da minha sala</h4><p class="msgx">Defina uma senha para quem quiser entrar na sua sala. Você entra sempre sem senha.</p>
       <select id="selSala">${minhas.map(s => `<option value="${s.id}">${esc(s.nome)}${s.senhaHash ? " (com senha)" : " (sem senha)"}</option>`).join("")}</select>
-      <input id="novaSenha" type="password" placeholder="Nova senha (mín. 4 caracteres)" autocomplete="new-password"><button class="bt" id="salvarSenha">Salvar senha</button> <button class="bt sec" id="tirarSenha">Remover senha</button>` : ""}<p class="pcmsg msgx"></p>`;
+      <input id="novaSenha" type="password" placeholder="Nova senha (mín. 4 caracteres)" autocomplete="new-password"><button class="bt" id="salvarSenha">Salvar senha</button> <button class="bt sec" id="tirarSenha">Remover senha</button>
+      <h4>Convidados (entram sem senha)</h4><div id="convs"></div>` : ""}<p class="pcmsg msgx"></p>`;
     const gs = rem => async () => { const s = ctx.salas().find(x => x.id === jc.querySelector("#selSala").value); if (!s) return;
       try { if (rem) { await updateDoc(doc(db, "cenarios", s.id), { senhaHash: null, senhaSal: null }); s.senhaHash = s.senhaSal = null; aviso("Senha removida: a sala está livre."); }
         else { const v = jc.querySelector("#novaSenha").value; if (v.length < 4) return aviso("Use pelo menos 4 caracteres.");
           const sal = (crypto.randomUUID?.() || String(Math.random())).slice(0, 18), h = await hashSenha(sal, v); await updateDoc(doc(db, "cenarios", s.id), { senhaHash: h, senhaSal: sal }); s.senhaHash = h; s.senhaSal = sal; jc.querySelector("#novaSenha").value = ""; aviso("Senha da sala alterada."); }
-        ctx.aoSalasMudarem(); } catch (er) { aviso("Erro: " + er.message); } };
-    if (minhas.length) { jc.querySelector("#salvarSenha").onclick = gs(false); jc.querySelector("#tirarSenha").onclick = gs(true); }
+        ctx.aoSalasMudarem(); } catch (er) { aviso("Erro: " + errMsg(er)); } };
+    if (minhas.length) { jc.querySelector("#salvarSenha").onclick = gs(false); jc.querySelector("#tirarSenha").onclick = gs(true);
+      const salaSel = () => ctx.salas().find(x => x.id === jc.querySelector("#selSala").value);
+      const pintarConv = () => { const s = salaSel(), outros = Object.entries(ctx.getPerfis()).filter(([id]) => id !== me.uid);
+        jc.querySelector("#convs").innerHTML = outros.map(([id, x]) => `<label class="chip"><input type="checkbox" value="${id}"${(s?.convidados || []).includes(id) ? " checked" : ""}> ${esc(x.nome)}</label>`).join("") || '<small class="msgx">Nenhum outro usuário cadastrado.</small>'; };
+      jc.querySelector("#selSala").onchange = pintarConv; pintarConv();
+      jc.querySelector("#convs").onchange = async () => { const s = salaSel(); if (!s) return; const ids = [...jc.querySelectorAll("#convs input:checked")].map(i => i.value);
+        try { await updateDoc(doc(db, "cenarios", s.id), { convidados: ids }); s.convidados = ids; aviso("Convidados atualizados."); ctx.aoSalasMudarem(); } catch (er) { aviso("Erro: " + errMsg(er)); } };
+    }
   }
 
   // ---------- abrir / fechar ----------

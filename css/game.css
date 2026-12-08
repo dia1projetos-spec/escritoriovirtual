@@ -102,3 +102,4 @@ body.imersivo #topo{display:none}
 .fundos{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.fd{width:64px;height:42px;border-radius:8px;border:2px solid var(--ln);cursor:pointer}.fd:hover{border-color:var(--ac2)}
 .jc h4{margin:14px 0 6px;color:var(--ouro)}.jc select,.jc textarea,.jc input[type=password]{width:100%;margin:6px 0}
 @media(max-width:720px){#pc.modal{padding:0}.monitor{width:100vw}.tela{aspect-ratio:auto;height:100vh;height:100dvh;max-height:none;border:0;border-radius:0}.jan{inset:0 0 44px 0;border-radius:0}.desk{flex-direction:row;flex-wrap:wrap;top:48px}.sair-pc{top:8px}}
+.pcav{padding:8px 14px;background:#14532d;color:#fff;font-size:13px}.pcav.erro{background:#b42318}.chip{display:inline-block;margin:4px 12px 4px 0;white-space:nowrap}

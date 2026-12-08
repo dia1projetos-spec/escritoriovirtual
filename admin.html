@@ -70,6 +70,7 @@ async function render() {
   lc.innerHTML = cen.map(c => row("cenarios", c, c.url, `${c.nome} · ${c.donoNome ? "sala de " + c.donoNome : "pública"}${c.senhaHash ? " · com senha" : ""}${c.transicao ? " · com vídeo de transição" : ""}`,
     `<a href="editor-sala.html?id=${c.id}">Editar sala</a><select data-dono="${c.id}"><option value="">Pública</option>${dados.users.map(u => `<option value="${u.id}"${c.dono === u.id ? " selected" : ""}>${u.nome}</option>`).join("")}</select>
      <input type="password" data-sp="${c.id}" placeholder="senha" style="width:90px"><button class="sec" style="color:var(--ink)" data-setp="${c.id}">Definir senha</button>${c.senhaHash ? `<button class="sec" style="color:var(--ink)" data-rmp="${c.id}">Tirar senha</button>` : ""}
+     <details style="display:inline-block"><summary>Convidados (${(c.convidados || []).length})</summary>${dados.users.map(u => `<label class="chip"><input type="checkbox" data-conv="${c.id}" value="${u.id}"${(c.convidados || []).includes(u.id) ? " checked" : ""}> ${u.nome}</label>`).join("")}</details>
      <label class="sec" style="border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer">Vídeo de transição<input type="file" hidden accept="video/mp4,video/webm,video/quicktime" data-vt="${c.id}"></label>${c.transicao ? `<button class="sec" style="color:var(--ink)" data-rmvt="${c.id}">Tirar vídeo</button>` : ""}`)).join("");
   umodelo.innerHTML = '<option value="">Sem sala pessoal</option>' + cen.map(c => `<option value="${c.id}">Sala pessoal a partir de: ${c.nome}</option>`).join("");
   cdono.innerHTML = '<option value="">Sala pública</option>' + dados.users.map(u => `<option value="${u.id}">Dono: ${u.nome}</option>`).join("");
@@ -118,6 +119,8 @@ fc.onsubmit = e => { e.preventDefault(); const d = new FormData(fc); run(async (
     if (dono) { sala.dono = dono; sala.donoNome = dados.users.find(x => x.id === dono)?.nome || null; }
     if (d.get("senha")) { sala.senhaSal = novoId().slice(0, 18); sala.senhaHash = await hashSenha(sala.senhaSal, d.get("senha")); }
     await addDoc(collection(db, "cenarios"), sala); fc.reset(); }); };
+document.body.addEventListener("change", e => { const cv = e.target.dataset?.conv; if (!cv) return;
+  run(() => updateDoc(doc(db, "cenarios", cv), { convidados: [...document.querySelectorAll(`[data-conv="${cv}"]:checked`)].map(i => i.value) })); });
 document.body.addEventListener("change", e => { const id = e.target.dataset?.dono; if (!id) return;
   const u = dados.users.find(x => x.id === e.target.value); run(() => updateDoc(doc(db, "cenarios", id), { dono: e.target.value || null, donoNome: u?.nome || null })); });
 document.body.addEventListener("click", e => {

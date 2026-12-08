@@ -27,7 +27,7 @@ export function editorObjetos({ cena, cont, lista, catalogo, aoMudar, sobrepor }
   function render() {
     lista.forEach(o => { o.id ||= novoId(); });
     cont.innerHTML = lista.map((o, i) => { const d = catalogo[o.ref]; if (!d) return ""; const { w, h } = tam(o), over = sobrepor && sobrepor(o);
-      return `<div class="ob${i === sel ? " sel" : ""}${o.sobre ? " em-cima" : ""}${d.tipo === "assento" ? " assento" : ""}" data-i="${i}" data-id="${o.id}" style="left:${o.x * 100}%;top:${o.y * 100}%;width:${w * 100}%;height:${h * 100}%;z-index:${zDe(o)};transform:${rotCss(o)}"><img src="${srcObj(d, o.ang)}" alt="">${over ? `<img class="sent" src="${over}" alt="">` : ""}${ativo && i === sel ? PONTOS.map(p => `<i class="h" data-h="${p}"></i>`).join("") + '<i class="rot" data-rot-h></i>' : ""}</div>`; }).join("");
+      return `<div class="ob${i === sel ? " sel" : ""}${o.sobre ? " em-cima" : ""}${d.tipo === "assento" ? " assento" : ""}" data-i="${i}" data-id="${o.id}" style="left:${o.x * 100}%;top:${o.y * 100}%;width:${w * 100}%;height:${h * 100}%;z-index:${zDe(o)};transform:${rotCss(o)}">${over ? `<img class="sent" src="${over}" alt="">` : `<img src="${srcObj(d, o.ang)}" alt="">`}${ativo && i === sel ? PONTOS.map(p => `<i class="h" data-h="${p}"></i>`).join("") + '<i class="rot" data-rot-h></i>' : ""}</div>`; }).join("");
     const o = lista[sel], d = o && catalogo[o.ref];
     barra.hidden = !ativo || !d;
     if (barra.hidden) return;

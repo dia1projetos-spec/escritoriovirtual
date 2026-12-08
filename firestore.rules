@@ -22,7 +22,8 @@ service cloud.firestore {
     match /arquivos/{id} {
       allow create: if logado() && request.resource.data.dono == request.auth.uid;
       allow read: if logado() && (resource.data.dono == request.auth.uid || request.auth.uid in resource.data.compartilhado);
-      allow update, delete: if logado() && resource.data.dono == request.auth.uid && request.resource.data.dono == resource.data.dono;
+      allow update: if logado() && resource.data.dono == request.auth.uid && request.resource.data.dono == resource.data.dono;
+      allow delete: if logado() && resource.data.dono == request.auth.uid;
     }
     match /avatares/{uid} { allow read: if logado(); allow write: if admin(); }
     match /corpos/{id}   { allow read: if logado(); allow write: if admin(); }
@@ -31,7 +32,7 @@ service cloud.firestore {
     match /cenarios/{id} {
       allow read: if logado();
       allow write: if admin();
-      allow update: if logado() && resource.data.dono == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['objetos', 'senhaHash', 'senhaSal']);
+      allow update: if logado() && resource.data.dono == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['objetos', 'senhaHash', 'senhaSal', 'convidados']);
     }
   }
 }
