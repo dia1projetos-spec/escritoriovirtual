@@ -1,15 +1,16 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c2a4a"><link rel="icon" type="image/png" href="icons/favicon-32.png">
 <title>Painel admin</title><link rel="stylesheet" href="css/style.css"></head><body>
-<header><b>Painel admin</b><a href="app.html">Ir para o escritório (área do usuário)</a></header>
+<header><b>Painel administrativo</b><a href="app.html">Ir para o escritório</a></header>
+<nav class="sec-nav"><a href="#sec-usuarios">Usuários</a><a href="#sec-avatares">Avatares</a><a href="#sec-objetos">Objetos</a><a href="#sec-cenarios">Cenários</a></nav>
 <main>
-<section class="card"><h2>Usuários</h2>
+<section class="card" id="sec-usuarios"><h2>Usuários</h2>
 <form id="fu"><input name="nome" placeholder="Nome" required><input name="email" type="email" placeholder="E-mail" required>
 <input name="senha" type="password" minlength="6" placeholder="Senha (mín. 6)" required>
 <select name="role"><option value="user">Usuário</option><option value="admin">Administrador</option></select>
 <select name="modelo" id="umodelo" title="Cria uma sala pessoal para o usuário, copiando esta sala modelo"></select><input name="senhasala" type="password" placeholder="Senha da sala (opcional)"><button>Cadastrar usuário</button></form>
 <div id="lu"></div></section>
 
-<section class="card"><h2>Avatares</h2>
+<section class="card" id="sec-avatares"><h2>Avatares</h2>
 <p style="margin-top:0"><small>Um avatar é um personagem completo (ex.: "Rick"). Ele tem versões (ex.: Social, Esportivo), cada uma com a sua imagem e os seus movimentos. Você escolhe para quais pessoas o avatar fica disponível; elas só escolhem entre as versões.</small></p>
 <form id="fav"><input name="nome" placeholder="Nome do avatar (ex.: Rick)" required><button>Criar avatar</button></form>
 <form id="fver" style="margin-top:8px"><select name="avatar" id="vav"></select><input name="nome" placeholder="Nome da versão (ex.: Social)" required>
@@ -19,7 +20,7 @@
 <input name="arq" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required><button>Enviar movimento da versão</button></form>
 <small>PNG, JPG, GIF ou WebP. PNG/JPG/WebP são ajustados para 512×512 (em JPG, o fundo liso das bordas vira transparente); GIF é exibido no mesmo quadro, então exporte quadrado.</small><div id="lav"></div></section>
 
-<section class="card"><h2>Objetos da sala</h2>
+<section class="card" id="sec-objetos"><h2>Objetos da sala</h2>
 <form id="fo"><input name="nome" placeholder="Nome (ex.: Sofá)" required>
 <label class="arq">Frente (obrigatório)<input type="file" name="frente" accept="image/png,image/jpeg,image/gif,image/webp" required></label>
 <label class="arq">Direita<input type="file" name="direita" accept="image/png,image/jpeg,image/gif,image/webp"></label>
@@ -33,7 +34,7 @@
 <small>Imagem do boneco <b>sentado nesta cadeira</b> (uma versão de um avatar), no mesmo enquadramento da cadeira. Ela é alinhada pela cadeira, então vale em qualquer tamanho.</small>
 <div id="lo"></div></section>
 
-<section class="card"><h2>Cenários / salas</h2>
+<section class="card" id="sec-cenarios"><h2>Cenários / salas</h2>
 <form id="fc"><input name="nome" placeholder="Nome da sala" required><input name="arq" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required><select name="dono" id="cdono"></select><input name="senha" type="password" placeholder="Senha (opcional)"><button>Enviar cenário</button></form>
 <small>Depois: "Editar sala" (área, objetos, portas, sentar), escolha o dono e a senha. Em "Vídeo de transição" você coloca um vídeo curto (opcional) que toca quando alguém entra nesta sala vindo de outra.</small><div id="lc"></div></section>
 </main><p class="erro" id="m" style="position:fixed;bottom:0;left:0;right:0;margin:0;padding:8px 16px;background:#fde8e8"></p>

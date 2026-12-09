@@ -25,6 +25,16 @@ service cloud.firestore {
       allow update: if logado() && resource.data.dono == request.auth.uid && request.resource.data.dono == resource.data.dono;
       allow delete: if logado() && resource.data.dono == request.auth.uid;
     }
+    match /atalhos/{id} {
+      allow read: if logado() && (resource.data.publico == true || resource.data.dono == request.auth.uid);
+      allow create: if logado() && request.resource.data.dono == request.auth.uid && (request.resource.data.publico != true || admin());
+      allow update: if logado() && resource.data.dono == request.auth.uid && request.resource.data.dono == resource.data.dono && (request.resource.data.publico != true || admin());
+      allow delete: if logado() && (resource.data.dono == request.auth.uid || admin());
+    }
+    match /fcmTokens/{token} {
+      allow create, update: if logado() && request.resource.data.uid == request.auth.uid;
+      allow read, delete: if logado() && resource.data.uid == request.auth.uid;
+    }
     match /avatares/{uid} { allow read: if logado(); allow write: if admin(); }
     match /corpos/{id}   { allow read: if logado(); allow write: if admin(); }
     match /roupas/{id}   { allow read: if logado(); allow write: if admin(); }

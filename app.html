@@ -1,5 +1,9 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Escritório Virtual</title><link rel="stylesheet" href="css/cena.css"><link rel="stylesheet" href="css/game.css"></head>
+<title>Escritório Virtual</title>
+<meta name="theme-color" content="#0c2a4a"><meta name="description" content="Espaço virtual para trabalhar, conversar e colaborar.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Escritório"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__bip=e})</script><link rel="stylesheet" href="css/cena.css"><link rel="stylesheet" href="css/game.css"></head>
 <body class="jogo">
 <script>
 const mostrar=t=>{const b=document.getElementById("aviso");if(b){b.hidden=false;b.textContent=t}};
@@ -10,7 +14,7 @@ addEventListener("unhandledrejection",e=>mostrar("Erro: "+(e.reason&&e.reason.me
 <div id="jogo">
 <div id="aviso" hidden></div>
 <div id="topo"><span class="logo">Escritório Virtual</span><select id="sala" aria-label="Sala"></select><div id="online" aria-label="Online agora"></div><span class="esp"></span>
-<span id="nome"></span><button class="bt sec" id="btAv">Meu visual</button><button class="bt sec" id="btOrg" hidden>Organizar sala</button><button class="bt sec" id="btTela">Tela cheia</button><a id="adm" href="admin.html" hidden>Admin</a><button class="bt sec" id="sair">Sair</button></div>
+<span id="nome"></span><button class="bt sec" id="btAv">Meu visual</button><button class="bt sec" id="btOrg" hidden>Organizar sala</button><button class="bt sec" id="btInst" hidden>Instalar app</button><button class="bt sec" id="btTela">Tela cheia</button><a id="adm" href="admin.html" hidden>Admin</a><button class="bt sec" id="sair">Sair</button></div>
 <div id="palco">
   <div id="cena"><img id="fundo" alt=""><div id="obj"></div><div id="gente"></div><button id="acessar" hidden>Acessar<span id="badge" hidden></span></button><button id="btSentar" hidden>Sentar aqui?</button><div id="vinheta"></div></div>
   <div id="titulo"></div><div id="feed"></div>
@@ -22,9 +26,11 @@ addEventListener("unhandledrejection",e=>mostrar("Erro: "+(e.reason&&e.reason.me
 <aside class="gaveta" id="gav" hidden><h2>Meu visual <button class="bt sec" id="gavx" type="button">Fechar</button></h2>
 <p class="msgx" id="gavinfo"></p><div class="versoes" id="versoes"></div></aside>
 
-<aside class="gaveta" id="gobj" hidden><h2>Organizar sala</h2>
-<p class="msgx">Toque num objeto abaixo para colocá-lo na sala. Arraste para mover, puxe as bolinhas para aumentar/diminuir, e toque nele para trocar o ângulo ou excluir. Objetos decorativos ficam em cima de outros (ex.: um vaso sobre a mesa).</p>
-<div class="items" id="paleta"></div><p><button class="bt" id="salvarSala">Salvar e sair</button></p></aside>
+<aside class="flut" id="gobj" hidden><div class="gh" id="ghObj" title="Arraste para mover"><b>Organizar sala</b><span class="esp"></span><button class="bt sec" id="gmin" type="button" title="Minimizar">–</button></div>
+<div class="gb"><p class="msgx">Toque num objeto para colocá-lo. Arraste para mover; puxe as bordas e as bolinhas para esticar; a bolinha de cima gira. Toque no objeto para trocar o ângulo ou excluir. Este painel pode ser arrastado e minimizado.</p>
+<div class="items" id="paleta"></div><p><button class="bt" id="salvarSala">Salvar e sair</button></p></div></aside>
+
+<div id="notifBanner" hidden><span>Quer receber avisos de novas mensagens e de quem entrar online?</span><button class="bt" id="nbSim" type="button">Ativar</button><button class="bt sec" id="nbNao" type="button">Agora não</button></div>
 
 <div class="modal" id="pc" hidden></div>
 
@@ -39,6 +45,8 @@ import { auth, db, guard, list, signOut, doc, setDoc, updateDoc, addDoc, deleteD
 import { editorObjetos, srcObj, ehPC, BOX_H } from "./js/objetos.js";
 import { versoesDe, escolhida } from "./js/avatar.js";
 import { criarPc } from "./js/pc.js";
+import { registrarSW, ligarBotaoInstalar } from "./js/pwa.js";
+import * as notif from "./js/notificacoes.js";
 const R = .2, RV = .3;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const me = await guard(), meuNome = me.nome || me.email;
@@ -137,7 +145,9 @@ let outros = {}, todos = {}, ultPub = 0, meuMsg = { msg: "", msgTs: 0 }, pcPerto
 const sentadoUrl = (d, uid) => d?.sentados?.[avatarDe(uid)?.chave] || null;
 const ocupante = id => { if (sentadoEm === id) return me.uid; const t = Date.now(); return Object.keys(todos).find(u => u !== me.uid && todos[u].cad === id && todos[u].sala === S?.id && t - todos[u].ts < 25000) || null; };
 const sobrepor = o => { const d = objs[o.ref]; if (d?.tipo !== "assento") return null; const u = ocupante(o.id); return u ? sentadoUrl(d, u) : null; };
-const ed = editorObjetos({ cena, cont: obj, lista: [], catalogo: objs, aoMudar: () => {}, sobrepor });
+// esconde a imagem da cadeira enquanto alguém está sentada nela (a imagem do boneco sentado já mostra a cadeira)
+const ocultar = o => { const d = objs[o.ref]; if (d?.tipo !== "assento") return false; const u = ocupante(o.id); if (!u) return false; return !!(avatarDe(u)?.anims?.sentar) || !!sentadoUrl(d, u); };
+const ed = editorObjetos({ cena, cont: obj, lista: [], catalogo: objs, aoMudar: () => {}, sobrepor, ocultar });
 const nomeSala = id => salas.find(x => x.id === id)?.nome || "—";
 
 function publicar(forcar) {
@@ -205,16 +215,19 @@ function desenharOnline() {
 }
 online.onclick = e => { const b = e.target.closest(".ou"); if (b && b.dataset.id !== me.uid) irPara(b.dataset.sala); };
 setInterval(() => { desenharOnline(); if (!editando && S) ed.render(); }, 5000); setInterval(() => publicar(true), 8000);
+let primeiraPresenca = true; const avisouOnline = {};
 onSnapshot(collection(db, "presenca"), snap => {
   snap.docChanges().forEach(ch => {
     const id = ch.doc.id;
     if (ch.type === "removed") { const cad = todos[id]?.cad; delete todos[id]; if (outros[id]) { outros[id].el.remove(); delete outros[id]; } if (cad && !editando) ed.render(); return; }
     const d = ch.doc.data(), ant = todos[id]; todos[id] = d;
+    if (!primeiraPresenca && id !== me.uid && !(ant && Date.now() - ant.ts < 40000) && Date.now() - d.ts < 20000 && document.hidden && notif.prefs().online && Date.now() - (avisouOnline[id] || 0) > 600000) {
+      avisouOnline[id] = Date.now(); notif.mostrar(`${d.nome || "Alguém"} está online`, "Entre para conversar.", { tag: "online-" + id }); }
     if (id !== me.uid && S && d.sala === S.id && (ant?.cad || null) !== (d.cad || null) && !editando) ed.render();
     if (id !== me.uid && S && d.sala === S.id && d.msg && d.msgTs !== ant?.msgTs && Date.now() - d.msgTs < 15000 && dist(p, d) < R) {
       const o = outros[id] ||= { el: criarAv(d.nome) }; falar(o.el, d.nome, d.msg); }
   });
-  desenharOnline();
+  primeiraPresenca = false; desenharOnline();
 }, () => {});
 addEventListener("beforeunload", () => { try { deleteDoc(doc(db, "presenca", me.uid)); } catch {} Object.keys(peers).forEach(fechar); });
 
@@ -250,6 +263,15 @@ paleta.innerHTML = Object.values(objs).map(o => `<button data-o="${o.id}" title=
 paleta.onclick = e => { const b = e.target.closest("[data-o]"); if (b) ed.adicionar(b.dataset.o); };
 btOrg.onclick = () => { if (editando) return sairEdicao(true); editando = true; levantar(); btSentar.hidden = true; ed.setAtivo(true); gobj.hidden = false; gav.hidden = true; chatf.hidden = true; ajustar(); };
 salvarSala.onclick = () => sairEdicao(true);
+gmin.onclick = () => { gobj.classList.toggle("min"); gmin.textContent = gobj.classList.contains("min") ? "+" : "–"; };
+ghObj.onpointerdown = e => {          // arrastar o painel para onde não atrapalhe
+  if (e.target.closest("button")) return;
+  const r = gobj.getBoundingClientRect(), pr = jogo.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+  const mv = ev => { gobj.style.right = gobj.style.bottom = "auto";
+    gobj.style.left = Math.min(Math.max(0, ev.clientX - dx - pr.left), pr.width - 70) + "px"; gobj.style.top = Math.min(Math.max(0, ev.clientY - dy - pr.top), pr.height - 44) + "px"; };
+  const fim = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", fim); };
+  addEventListener("pointermove", mv); addEventListener("pointerup", fim); e.preventDefault();
+};
 async function sairEdicao(salvarAgora) {
   editando = false; ed.setAtivo(false); gobj.hidden = true; chatf.hidden = false; ajustar();
   if (salvarAgora) try { await updateDoc(doc(db, "cenarios", S.id), { objetos: S.objetos }); } catch (e) { alert("Não foi possível salvar: " + e.message); }
@@ -263,17 +285,26 @@ chatf.onsubmit = e => {
 
 // ---------- Computador (objeto na sala) ----------
 let msgs = [], primeira = true;
-const pcApi = criarPc({ raiz: pc, me, meuNome, getPerfis: () => perfis, getMsgs: () => msgs, salas: () => salas, foto: foto2,
+const pcApi = criarPc({ raiz: pc, me, meuNome, notificacoes: { estado: notif.estado, prefs: notif.prefs, ativar: () => notif.ativar(me.uid), atualizar: p => notif.atualizarPrefs(me.uid, p), mostrar: notif.mostrar }, getPerfis: () => perfis, getMsgs: () => msgs, salas: () => salas, foto: foto2,
   aoSalasMudarem: () => { sala.innerHTML = salas.map(x => `<option value="${x.id}">${rotulo(x)}</option>`).join(""); if (S) sala.value = S.id; } });
 acessar.onclick = async e => {
   e.stopPropagation(); pcApi.abrir();
   const l = await seguro("perfis"); perfis = { ...perfis, ...Object.fromEntries(l.map(x => [x.id, x])) }; pcApi.msgsMudaram();
 };
 onSnapshot(query(collection(db, "mensagens"), where("para", "==", me.uid)), snap => {
-  if (!primeira) snap.docChanges().filter(c => c.type === "added").forEach(c => notificar(`Nova mensagem de ${c.doc.data().deNome}. Acesse um computador para ler.`));
+  if (!primeira) snap.docChanges().filter(c => c.type === "added").forEach(c => { const m = c.doc.data();
+    notificar(`Nova mensagem de ${m.deNome}. Acesse um computador para ler.`);
+    if (document.hidden && notif.prefs().msg) notif.mostrar(`Mensagem de ${m.deNome || "alguém"}`, String(m.texto || "").slice(0, 120), { tag: "msg-" + c.doc.id }); });
   primeira = false;
   msgs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.ts - a.ts);
   badge.textContent = msgs.length; badge.hidden = !msgs.length; pcApi.msgsMudaram(); }, () => {});
+
+// ---------- App instalável e notificações ----------
+registrarSW(); ligarBotaoInstalar(btInst, t => notificar(t)); notif.reativarSePermitido(me.uid);
+(() => { const adiado = +localStorage.getItem("notifAdiar") || 0;
+  if (notif.estado() === "default" && Date.now() - adiado > 7 * 864e5) { notifBanner.hidden = false;
+    nbSim.onclick = async () => { notifBanner.hidden = true; const r = await notif.ativar(me.uid); notificar(r === "granted" ? "Notificações ativadas." : "Sem permissão para notificações. Você pode permitir nas configurações do navegador."); };
+    nbNao.onclick = () => { notifBanner.hidden = true; localStorage.setItem("notifAdiar", Date.now()); }; } })();
 
 // ---------- Voz (WebRTC, por proximidade) ----------
 const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] }; // para redes difíceis, acrescente um servidor TURN aqui

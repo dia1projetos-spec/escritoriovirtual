@@ -8,7 +8,7 @@ const lim = v => Math.min(1, Math.max(0, v));
 const tam = o => ({ w: o.w || BOX_W, h: o.h || BOX_H });
 const PONTOS = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 
-export function editorObjetos({ cena, cont, lista, catalogo, aoMudar, sobrepor }) {
+export function editorObjetos({ cena, cont, lista, catalogo, aoMudar, sobrepor, ocultar }) {
   let sel = -1, ativo = false;
   const barra = Object.assign(document.createElement("div"), { className: "barra-obj", hidden: true });
   cena.append(barra);
@@ -26,8 +26,8 @@ export function editorObjetos({ cena, cont, lista, catalogo, aoMudar, sobrepor }
   }
   function render() {
     lista.forEach(o => { o.id ||= novoId(); });
-    cont.innerHTML = lista.map((o, i) => { const d = catalogo[o.ref]; if (!d) return ""; const { w, h } = tam(o), over = sobrepor && sobrepor(o);
-      return `<div class="ob${i === sel ? " sel" : ""}${o.sobre ? " em-cima" : ""}${d.tipo === "assento" ? " assento" : ""}" data-i="${i}" data-id="${o.id}" style="left:${o.x * 100}%;top:${o.y * 100}%;width:${w * 100}%;height:${h * 100}%;z-index:${zDe(o)};transform:${rotCss(o)}">${over ? `<img class="sent" src="${over}" alt="">` : `<img src="${srcObj(d, o.ang)}" alt="">`}${ativo && i === sel ? PONTOS.map(p => `<i class="h" data-h="${p}"></i>`).join("") + '<i class="rot" data-rot-h></i>' : ""}</div>`; }).join("");
+    cont.innerHTML = lista.map((o, i) => { const d = catalogo[o.ref]; if (!d) return ""; const { w, h } = tam(o), over = sobrepor && sobrepor(o), oculta = ocultar && ocultar(o);
+      return `<div class="ob${i === sel ? " sel" : ""}${o.sobre ? " em-cima" : ""}${d.tipo === "assento" ? " assento" : ""}" data-i="${i}" data-id="${o.id}" style="left:${o.x * 100}%;top:${o.y * 100}%;width:${w * 100}%;height:${h * 100}%;z-index:${zDe(o)};transform:${rotCss(o)}">${over ? `<img class="sent" src="${over}" alt="">` : oculta ? "" : `<img src="${srcObj(d, o.ang)}" alt="">`}${ativo && i === sel ? ["n", "e", "s", "w"].map(p => `<i class="eb" data-h="${p}"></i>`).join("") + PONTOS.map(p => `<i class="h" data-h="${p}"></i>`).join("") + '<i class="rot" data-rot-h></i>' : ""}</div>`; }).join("");
     const o = lista[sel], d = o && catalogo[o.ref];
     barra.hidden = !ativo || !d;
     if (barra.hidden) return;
@@ -44,7 +44,7 @@ export function editorObjetos({ cena, cont, lista, catalogo, aoMudar, sobrepor }
   };
   cont.onpointerdown = e => {
     if (!ativo) return;
-    const hd = e.target.closest(".h"), r0 = cena.getBoundingClientRect();
+    const hd = e.target.closest(".h, .eb"), r0 = cena.getBoundingClientRect();
     const rh = e.target.closest(".rot");
     if ((hd || rh) && sel >= 0) {
       const o = lista[sel], W = r0.width, H = r0.height, { w, h } = tam(o), wp = w * W, hp = h * H, th = (o.rot || 0) * Math.PI / 180, cth = Math.cos(th), sth = Math.sin(th);

@@ -12,11 +12,13 @@ const cfg = {
 };
 // Cloudinary: só nome da conta + preset "unsigned". NUNCA coloque a API Secret aqui.
 export const CLOUD = { name: "v6wla33d", preset: "escritorio_unsigned" };
+// Notificações com o app FECHADO (opcional): cole aqui a chave "Web Push certificates" do Firebase (Configurações do projeto → Cloud Messaging).
+export const VAPID_KEY = "";
 
 export const app = initializeApp(cfg);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-export { signInWithEmailAndPassword, signOut, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where };
+export { onAuthStateChanged, signInWithEmailAndPassword, signOut, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where };
 
 // Protege páginas: só entra quem está logado E cadastrado pelo admin (existe em "users").
 export function guard(adminOnly = false) {

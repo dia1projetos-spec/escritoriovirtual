@@ -32,3 +32,20 @@ Arraste para mover · bolinhas dos cantos/lados para aumentar, diminuir ou estic
 - **Senha de sala** é conferida no navegador (guardamos só um hash): barra o uso normal, mas pode ser contornada por quem mexe nas ferramentas do navegador. Proteção total exigiria Cloud Functions.
 - **Voz** usa servidor STUN gratuito; em algumas redes pode precisar de TURN (`ICE` em `app.html`).
 - Dados antigos de **corpos/roupas** continuam no Firebase, mas não são mais usados.
+
+## App instalável (PWA) e notificações
+- O site é um **PWA**: no Chrome/Edge/Android aparece o botão **Instalar app** (no login e no topo do jogo); no iPhone/iPad use Compartilhar → *Adicionar à Tela de Início*. O ícone é `icons/` (gerado da sua logo).
+- **Notificações:** ao entrar, o app pergunta se a pessoa quer ativar. Em *Computador → Configurações* ela escolhe receber avisos de **novas mensagens** e/ou de **quem ficar online**, e pode enviar um teste.
+- **Com o app aberto ou em segundo plano**, os avisos funcionam sem nenhuma configuração extra.
+- **Com o app FECHADO** (push de verdade no celular) é preciso um passo a mais, porque alguém precisa enviar o aviso:
+  1. Firebase Console → Configurações do projeto → *Cloud Messaging* → *Web Push certificates* → **Generate key pair** → copie a chave e cole em `VAPID_KEY` no arquivo `js/firebase.js`.
+  2. Instale o Firebase CLI e, na pasta do projeto, rode `firebase login` e `firebase deploy --only functions` (usa o código de `functions/`). **Exige o plano Blaze** (pago por uso; para poucos usuários costuma ficar dentro da cota gratuita).
+  3. Publique as regras novas (`fcmTokens`).
+  No iPhone, notificações só funcionam com o app instalado na tela inicial (iOS 16.4 ou mais novo).
+
+## Outras novidades
+- **Organizar sala:** o painel agora é **flutuante**: arraste pelo título e minimize. No celular fica embaixo, pequeno.
+- **Esticar objetos:** puxe **qualquer ponto das bordas** (não só as bolinhas) para esticar na horizontal ou vertical; cantos mantêm a proporção; bolinha de cima gira.
+- **Cadeiras:** a imagem da cadeira some enquanto alguém está sentado, tanto com a imagem "boneco sentado na cadeira" quanto quando o avatar tem só a animação *sentar*.
+- **Links no computador:** *Computador → Links* guarda sites e ferramentas na área de trabalho, com figura de ícone. O admin pode marcar "visível no computador de todos"; excluir remove de todos os computadores. Links do YouTube e do Vimeo **tocam dentro do computador**; outros sites abrem numa janela se permitirem (senão, "Abrir em nova aba").
+- **Login e painel admin** redesenhados e responsivos.

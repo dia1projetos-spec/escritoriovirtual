@@ -1,15 +1,64 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Escritório Virtual · Entrar</title><link rel="stylesheet" href="css/style.css"></head><body>
-<div class="login card"><h2>Escritório Virtual</h2><p style="color:var(--mut);margin-top:0">Acesso somente para usuários cadastrados.</p>
-<form id="f"><input id="e" type="email" placeholder="E-mail" required autocomplete="username">
-<input id="s" type="password" placeholder="Senha" required autocomplete="current-password"><button>Entrar</button></form>
-<p class="erro" id="m"></p></div>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Escritório Virtual · Entrar</title>
+<meta name="theme-color" content="#0c2a4a"><meta name="description" content="Espaço virtual para trabalhar, conversar e colaborar.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Escritório"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__bip=e})</script>
+<style>
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font:16px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;color:#e8f0fa;background:#061427;-webkit-text-size-adjust:100%}
+.pg{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:1.1fr 1fr;background:radial-gradient(900px 600px at 15% 10%,rgba(47,209,189,.18),transparent 60%),radial-gradient(800px 600px at 90% 90%,rgba(232,169,58,.14),transparent 60%),linear-gradient(135deg,#061427,#0c2a4a)}
+.marca{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:18px;padding:48px clamp(24px,6vw,84px)}
+.marca img{width:clamp(96px,16vw,150px);height:auto;border-radius:28px;box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.12)}
+.marca h1{margin:0;font-size:clamp(28px,4.4vw,46px);line-height:1.1;letter-spacing:-.01em;background:linear-gradient(90deg,#fff,#8fe9dc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.marca p{margin:0;max-width:30ch;color:#a9bdd3;font-size:clamp(15px,1.5vw,18px)}
+.pontos{display:flex;gap:10px;flex-wrap:wrap}.pontos span{padding:6px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);font-size:13px;color:#cfe0f2}
+.lado{display:grid;place-items:center;padding:24px}
+.cx{width:min(430px,100%);background:rgba(255,255,255,.96);color:#0f2238;border-radius:24px;padding:clamp(24px,4vw,38px);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.cx h2{margin:0 0 4px;font-size:26px}.cx .sub{margin:0 0 22px;color:#5b6b7c;font-size:14.5px}
+.cx label{display:block;font-weight:600;font-size:13.5px;margin:14px 0 6px;color:#27405a}
+.cx input{width:100%;font:inherit;padding:13px 14px;border:1.5px solid #cfdbe7;border-radius:12px;background:#fff;color:#0f2238;transition:border-color .15s,box-shadow .15s}
+.cx input:focus{outline:0;border-color:#0f8f86;box-shadow:0 0 0 4px rgba(15,143,134,.16)}
+.pw{position:relative}.pw input{padding-right:84px}.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:#0f8f86;font:inherit;font-weight:600;padding:8px 10px;cursor:pointer;border-radius:8px}
+.entrar{width:100%;margin-top:22px;padding:14px;border:0;border-radius:12px;font:inherit;font-weight:700;font-size:16px;color:#fff;cursor:pointer;background:linear-gradient(135deg,#0f8f86,#17b3a5);box-shadow:0 10px 24px rgba(15,143,134,.35);transition:transform .1s,filter .15s}
+.entrar:hover{filter:brightness(1.07)}.entrar:active{transform:scale(.985)}.entrar[disabled]{opacity:.7;cursor:wait}
+.msg{min-height:22px;margin:14px 0 0;font-size:14px;color:#b83227}.msg.ok{color:#0f8f86}
+.inst{display:block;width:100%;margin-top:12px;padding:12px;border:1.5px solid #cfdbe7;border-radius:12px;background:#fff;color:#27405a;font:inherit;font-weight:600;cursor:pointer}.inst:hover{border-color:#0f8f86;color:#0f8f86}
+.rod{margin:18px 0 0;text-align:center;color:#6b7c8e;font-size:12.5px}
+@media(max-width:860px){.pg{grid-template-columns:1fr;grid-template-rows:auto 1fr}.marca{align-items:center;text-align:center;padding:34px 22px 8px;gap:12px}.marca p{max-width:none}.pontos{justify-content:center}.marca img{width:84px;border-radius:22px}.lado{align-items:start;padding:18px 16px 28px}}
+@media(max-width:480px){.pontos{display:none}.cx{border-radius:20px}}
+</style></head><body>
+<main class="pg">
+  <section class="marca"><img src="icons/logo.png" alt="Logotipo do Escritório Virtual" width="150" height="150">
+    <h1>Escritório Virtual</h1><p>Um espaço para trabalhar, conversar e colaborar, de qualquer lugar.</p>
+    <div class="pontos"><span>Salas e reuniões</span><span>Chat e voz</span><span>Seu computador virtual</span></div></section>
+  <section class="lado"><div class="cx">
+    <h2>Entrar</h2><p class="sub">Acesso exclusivo para usuários cadastrados pelo administrador.</p>
+    <form id="f" novalidate>
+      <label for="e">E-mail</label><input id="e" type="email" inputmode="email" required autocomplete="username" autocapitalize="none" placeholder="voce@empresa.com">
+      <label for="s">Senha</label><div class="pw"><input id="s" type="password" required autocomplete="current-password" placeholder="Sua senha"><button type="button" id="ver" aria-label="Mostrar senha">Mostrar</button></div>
+      <button class="entrar" id="ok">Entrar</button><p class="msg" id="m" role="alert" aria-live="polite"></p>
+    </form>
+    <button class="inst" id="btInst" type="button" hidden>Instalar o aplicativo</button>
+    <p class="rod">Esqueceu a senha? Fale com o administrador.</p>
+  </div></section>
+</main>
 <script type="module">
-import { auth, signInWithEmailAndPassword } from "./js/firebase.js";
-const m = document.getElementById("m");
-const q = new URLSearchParams(location.search).get("erro");
+import { auth, signInWithEmailAndPassword, onAuthStateChanged } from "./js/firebase.js";
+import { registrarSW, ligarBotaoInstalar } from "./js/pwa.js";
+registrarSW();
+const m = document.getElementById("m"), q = new URLSearchParams(location.search).get("erro");
+const MSG = { "auth/invalid-credential": "E-mail ou senha incorretos.", "auth/wrong-password": "E-mail ou senha incorretos.", "auth/user-not-found": "E-mail ou senha incorretos.", "auth/invalid-email": "Digite um e-mail válido.",
+  "auth/too-many-requests": "Muitas tentativas. Aguarde um pouco e tente de novo.", "auth/network-request-failed": "Sem conexão. Verifique sua internet.", "auth/user-disabled": "Esta conta foi desativada." };
 if (q) m.textContent = q === "1" ? "Este e-mail não foi cadastrado pelo administrador." : q;
-f.onsubmit = async ev => { ev.preventDefault(); m.textContent = "";
-  try { await signInWithEmailAndPassword(auth, e.value, s.value); location.href = "app.html"; }
-  catch { m.textContent = "E-mail ou senha incorretos."; } };
+else onAuthStateChanged(auth, u => { if (u) location.href = "app.html"; });      // já está logado: vai direto para o escritório
+ver.onclick = () => { const mostrar = s.type === "password"; s.type = mostrar ? "text" : "password"; ver.textContent = mostrar ? "Ocultar" : "Mostrar"; ver.setAttribute("aria-label", mostrar ? "Ocultar senha" : "Mostrar senha"); };
+f.onsubmit = async ev => {
+  ev.preventDefault(); m.textContent = ""; m.className = "msg";
+  if (!e.value.trim() || !s.value) { m.textContent = "Preencha o e-mail e a senha."; return; }
+  ok.disabled = true; ok.textContent = "Entrando…";
+  try { await signInWithEmailAndPassword(auth, e.value.trim(), s.value); m.className = "msg ok"; m.textContent = "Tudo certo! Abrindo…"; location.href = "app.html"; }
+  catch (er) { m.textContent = MSG[er.code] || "Não foi possível entrar. Tente novamente."; ok.disabled = false; ok.textContent = "Entrar"; }
+};
+ligarBotaoInstalar(btInst, t => { m.className = "msg ok"; m.textContent = t; });
 </script></body></html>
